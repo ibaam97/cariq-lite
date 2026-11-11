@@ -1,0 +1,213 @@
+# CarIQ Lite — Coding Agent Context
+
+Auto-loaded context for the coding agent. Read fully before generating code.
+This is a one-week, solo AI-engineering course project: a simplified, chat-only
+spin-off of CarIQ. Keep scope tight; do not add features not listed here.
+
+---
+
+## What the app does
+
+A user registers, adds a car, uploads the car's manual (PDF), then chats about a
+fault, optionally attaching a photo (e.g. a dashboard warning light). The app
+returns a structured diagnosis grounded in the manual, with cited sources, and
+flags uncertain or unsafe results for human review.
+
+Course requirements this must demonstrate: own frontend, structured extraction,
+an agent selecting and calling tools, image analysis, RAG with visible sources and
+visible uncertainty, input/output validation, failure handling, review flags,
+evals with documented prompt changes, and AWS deployment (hosting, storage, IAM,
+restricted network, secrets, logs, cost estimate, cleanup).
+
+---
+
+## Repo layout
+
+```
+backend/          FastAPI app (Python 3.12, uv)
+  app/
+    api/          routes only — auth, validate, delegate; never query tables
+    services/     ALL data access; every user-owned query filters by user_id
+    models/       SQLAlchemy 2.0 async models
+    schemas/      Pydantic v2 request/response + DiagnosisResult
+    agent/        LangGraph graph, nodes, tools
+    core/         config, security (JWT), db engine, logging, llm_pricing
+  prompts/        versioned prompt files (diagnosis_v1.md, image_extract_v1.md, safety_judge_v1.md)
+  alembic/
+  tests/
+evals/            eval cases (jsonl) + runner; imports from backend/app, never the reverse
+frontend/         React + Vite + TypeScript
+infra/            Terraform (written per stage, applied only at the end — see Terraform rules)
+docker-compose.yml  local: api + postgres:16
+```
+
+---
+
+## Stack (do not substitute)
+
+- Backend: FastAPI, SQLAlchemy 2.0 async + asyncpg, Alembic (async, autogenerate),
+  Pydantic v2, uv.
+- DB: PostgreSQL 16 in Docker (local and on EC2). No pgvector — retrieval is Bedrock.
+- Auth: simple JWT (PyJWT) + bcrypt. Register/login only. No refresh tokens,
+  no password reset.
+- AI: AWS Bedrock only, via `langchain-aws` (`ChatBedrockConverse`) and boto3.
+  Claude for agent, vision and judge. No direct Anthropic/OpenAI API keys.
+- RAG: Bedrock Knowledge Base with S3 Vectors store; S3 data source.
+- Orchestration: LangGraph (`StateGraph`). No LangGraph checkpointers — chat
+  history lives in our own `messages` table and is loaded per turn.
+- Frontend: React + Vite + TypeScript, plain fetch wrapper with bearer token.
+- Infra: EC2 (Docker Compose), S3, CloudFront, Secrets Manager, CloudWatch, IAM.
+
+---
+
+## Data model (minimal)
+
+- `users` (id uuid, email unique, password_hash, created_at)
+- `cars` (id, user_id FK cascade, make, model, year, mileage, created_at)
+- `documents` (id, user_id, car_id FK cascade, s3_key, filename,
+  status `pending|ready|failed`, ingestion_job_id, error, created_at)
+- `conversations` (id, user_id, car_id, status `active|complete|closed`,
+  prompt_version, prompt_hash, created_at)
+- `messages` (id, conversation_id, role `user|assistant`, content,
+  image_s3_key nullable, created_at) — append-only
+- `diagnosis_results` (id, conversation_id, result jsonb, sources jsonb,
+  origin, needs_review bool, review_reasons jsonb, judge_verdict jsonb, created_at)
+- `llm_calls` (id, user_id SET NULL, node, model, prompt_version, prompt_hash,
+  input_tokens, output_tokens, cost_pence, latency_ms, status, created_at) — append-only
+
+Money is integer minor units (pence/cents) + a `currency` field. Never floats.
+
+---
+
+## Non-negotiable conventions
+
+1. **Ownership:** every service function touching a user-owned table takes
+   `user_id` and filters by it in the same query. Use `get_<thing>_or_404`
+   dependencies. Return **404 for not-found AND not-owned**, never 403.
+2. **Routes never query the DB directly.** Routes → services → models.
+3. **Snake_case JSON** everywhere.
+4. **Never trust the client for enforcement values.** Step counts, car scope,
+   user identity, country all come from the server.
+5. **Prompts are files**, versioned (`_v1`, `_v2`), never edited in place once
+   evals have run against them. Hash the STATIC template (before context
+   injection) with sha256; store version + hash on every conversation and
+   `llm_calls` row.
+6. **Every LLM call logs to `llm_calls`** in a `finally` block. Logging is
+   best-effort: a failed insert must never break the user request.
+7. **Bounded retries only.** Structured-output validation: retry once, then fail.
+8. **Fail fast on programmer errors** (missing prompt placeholder → raise at
+   import). **Fail safe on peripheral failures** (telemetry).
+9. **JWT:** `algorithms=["HS256"]` locked on decode, `exp` set and verified,
+   secret from env/Secrets Manager, bcrypt for passwords.
+10. **Config via pydantic-settings**; no secrets in code, Terraform values, or git.
+
+---
+
+## Agent architecture (LangGraph)
+
+```
+START → extract_image (skip if no image)
+      → agent ⇄ tools   (conditional edge; max 5 steps)
+      → validate → citation_check → safety_filter → safety_judge → review_flags → END
+```
+
+**Tools:**
+- `search_manual(query: str)` — Bedrock KB `Retrieve` with metadata filter
+  `car_id = <from config>`. Returns chunks with id, text, source, page (if present).
+- `ask_user(question: str)` — TERMINAL. Ends the turn with a clarifying question.
+- `submit_diagnosis(result: DiagnosisResult)` — TERMINAL. Input schema is the
+  Pydantic model.
+
+**Rules:**
+- `car_id` / `user_id` are passed via `config["configurable"]`, read inside the
+  tool. They are NEVER tool arguments the model can see or set.
+- `tool_choice` is "any" (every turn must be a tool call). On the final allowed
+  step, force `submit_diagnosis` and set `origin="step_forced"`.
+- Return a tool_result for EVERY tool_use block in a response.
+- Tool errors are returned as error tool_results, not raised.
+- State tracks every retrieved chunk id. `citation_check` strips any cited
+  source id not in that set and adds a review reason `fabricated_citation`.
+- Image extraction is a separate node/call returning a validated
+  `ImageExtraction` (warning_light, colour, visible_text, confidence). The agent
+  receives it as text in context, never raw pixels.
+
+**Safety (asymmetric: over-flag OK, under-flag not):**
+- Safety categories: brakes, steering, tyres, airbags/SRS, seatbelts,
+  structural/suspension, fuel leaks.
+- `safety_filter`: deterministic, one-directional (false→true only). On escalate,
+  apply the FULL shape: `safety_critical=true`, `difficulty=professional_only`,
+  `diy_cost=null`, `recommended_next_step=seek_professional_urgent`, then
+  re-validate.
+- `safety_judge`: separate LLM call, own prompt, sees only user messages + image
+  extraction + final result (not the agent transcript). Returns
+  `JudgeVerdict{verdict: pass|escalate|block, issues, reason}`. Never rewrites
+  text, never downgrades. Judge failure/timeout → flag for review (fail closed).
+- `review_flags` sets `needs_review` when any of: confidence < 40, no chunks
+  retrieved, step_forced, fabricated citation stripped, image confidence low,
+  judge escalate/block/unavailable.
+
+---
+
+## Terraform rules (IMPORTANT)
+
+Development uses resources created by hand in the AWS console (prefixed `dev-`).
+Terraform in `infra/` is written **incrementally, one stage at a time**, and is
+**applied only at the end** to create a fresh stack. Therefore:
+
+- **Never run `terraform apply`** unless explicitly asked. Each stage's
+  acceptance criteria are `terraform fmt -check`, `terraform validate`, and a
+  clean `terraform plan`.
+- All resource names derive from `var.name_prefix` (default `cariq-lite`) so the
+  Terraform stack can never collide with `dev-` console resources.
+- Globally unique names (S3 buckets) append the account id from
+  `data.aws_caller_identity.current`.
+- Tags come from `default_tags` on the provider — don't repeat per resource.
+- **Secrets:** Terraform creates `aws_secretsmanager_secret` containers ONLY.
+  Never create `aws_secretsmanager_secret_version` with real values, never put
+  secrets in variables, tfvars, or outputs. Values are set via CLI after apply.
+- **Least-privilege IAM:** specific actions on specific ARNs. No `"*"` actions;
+  no `"*"` resources unless the API genuinely requires it (comment why).
+- S3: public access block on every bucket, SSE enabled, `force_destroy = true`
+  (so `terraform destroy` is the cleanup story).
+- CloudWatch log groups get an explicit `retention_in_days`.
+- Local state. `*.tfstate*`, `.terraform/`, `*.tfvars` are gitignored;
+  `terraform.tfvars.example` is committed.
+- File layout: `versions.tf`, `variables.tf`, `main.tf` (data sources/locals),
+  one file per concern (`s3.tf`, `budget.tf`, `iam.tf`, `bedrock_kb.tf`,
+  `cloudfront.tf`, `ec2.tf`, `secrets.tf`, `logs.tf`), `outputs.tf`.
+- If a resource isn't supported by the AWS provider version (e.g. S3 Vectors,
+  Bedrock KB), say so, use the `awscc` provider if it supports it, otherwise
+  accept the ID as a variable and document the manual step in `infra/README.md`.
+- Every stage that adds infra updates `infra/README.md` (what was added, why).
+
+**Terraform added per stage:**
+| Stage | Adds |
+|---|---|
+| 1 | provider, variables, uploads bucket, budget alert |
+| 2 | S3 Vectors bucket/index, KB IAM role, Knowledge Base, S3 data source + chunking |
+| 3 | app IAM policy: Converse/InvokeModel on specific model ARNs, KB Retrieve + StartIngestionJob + GetIngestionJob |
+| 4–5 | none |
+| 6 | frontend bucket, CloudFront (OAC) + `/api/*` behaviour to EC2 origin |
+| 7 | EC2 + instance profile, security group (80 from CloudFront prefix list only, no SSH — use SSM), secrets containers, log group, user_data (Docker + Compose) |
+
+---
+
+## Build stages (one commit each; acceptance criteria = commit trigger)
+
+1. Skeleton: compose, FastAPI `/health`, JWT auth, cars CRUD, Alembic. TF stage 1.
+2. Documents: upload PDF → S3 (+ `.metadata.json` with car_id/user_id) →
+   StartIngestionJob → poll status. TF stage 2.
+3. Agent: LangGraph graph, tools, `DiagnosisResult`, validate + retry. TF stage 3.
+4. Image extraction, citation check, safety filter, safety judge, review flags.
+5. Evals: cases (normal, no-manual, irrelevant photo, safety, injection),
+   runner, prompt v1→v2 comparison in `evals/RESULTS.md`.
+6. Frontend: login, cars, upload + status, chat with photo, result card with
+   sources and needs-review badge. TF stage 6.
+7. Deploy: TF stage 7, `terraform apply`, smoke test, README, diagram, cost +
+   cleanup notes.
+
+## Out of scope — do not build
+
+Quotas, payments, maintenance reminders, garage finder, SSE/streaming,
+refresh tokens, password reset, review-queue page, OCR for scanned PDFs,
+LangGraph checkpointers, pgvector.

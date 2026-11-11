@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (gitignored) and fill in.
+region             = "eu-west-1"
+name_prefix        = "cariq-lite"
+budget_limit_usd   = 30
+budget_alert_email = "you@example.com"
+chunk_max_tokens   = 400
+chunk_overlap_pct  = 20

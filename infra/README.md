@@ -59,6 +59,19 @@ disable and delete.
 - Requires AWS provider >= 6.27 for S3 Vectors. Resource arguments were checked
   against the current AWS provider documentation and `terraform validate`.
 
+### Stage 3
+- `aws_iam_policy.app` is standalone and will be attached to the EC2 role in
+  stage 7:
+  - `bedrock:InvokeModel` on agent and judge inference profiles and their
+    underlying foundation models in any region (`*` is required because geo
+    inference profiles route across regions).
+  - KB `Retrieve`, `StartIngestionJob`, `GetIngestionJob`, and
+    `GetKnowledgeBaseDocuments` on this knowledge base only.
+  - S3 Put/Get/Delete on `manuals/*` and `images/*` only.
+- New variables: `agent_model_id` and `judge_model_id` inference profile ids.
+- Replace the example placeholders with real Bedrock inference profile ids in
+  the gitignored `terraform.tfvars` before running `terraform plan`.
+
 ## Manual steps
 - Enable model access for Titan Text Embeddings V2 (and later the Claude models)
   in the Bedrock console — not manageable in Terraform.

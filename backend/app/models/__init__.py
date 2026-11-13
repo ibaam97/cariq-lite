@@ -1,6 +1,19 @@
 from app.models.base import Base
 from app.models.car import Car
+from app.models.conversation import Conversation
+from app.models.diagnosis_result import DiagnosisResultRecord
 from app.models.document import Document
+from app.models.llm_call import LLMCall
+from app.models.message import Message
 from app.models.user import User
 
-__all__ = ["Base", "Car", "Document", "User"]
+__all__ = [
+    "Base",
+    "Car",
+    "Conversation",
+    "DiagnosisResultRecord",
+    "Document",
+    "LLMCall",
+    "Message",
+    "User",
+]

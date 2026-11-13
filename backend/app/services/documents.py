@@ -72,6 +72,21 @@ async def list_documents(
     return list(result.scalars().all())
 
 
+async def list_ready_documents(
+    db: AsyncSession, user_id: UUID, car_id: UUID
+) -> list[Document]:
+    result = await db.execute(
+        select(Document)
+        .where(
+            Document.user_id == user_id,
+            Document.car_id == car_id,
+            Document.status == "ready",
+        )
+        .order_by(Document.created_at, Document.id)
+    )
+    return list(result.scalars().all())
+
+
 async def get_document_or_404(
     db: AsyncSession, user_id: UUID, car_id: UUID, document_id: UUID
 ) -> Document:

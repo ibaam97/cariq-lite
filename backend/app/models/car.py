@@ -43,3 +43,6 @@ class Car(Base):
     documents: Mapped[list["Document"]] = relationship(
         back_populates="car", cascade="all, delete-orphan"
     )
+    conversations: Mapped[list["Conversation"]] = relationship(
+        back_populates="car", cascade="all, delete-orphan"
+    )

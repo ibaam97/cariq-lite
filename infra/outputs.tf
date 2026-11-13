@@ -26,3 +26,8 @@ output "kb_data_source_id" {
   description = "Set as KB_DATA_SOURCE_ID in the API env."
   value       = aws_bedrockagent_data_source.manuals.data_source_id
 }
+
+output "app_policy_arn" {
+  description = "Attached to the EC2 instance role in stage 7."
+  value       = aws_iam_policy.app.arn
+}

@@ -49,3 +49,13 @@ variable "chunk_overlap_pct" {
   type        = number
   default     = 20
 }
+
+variable "agent_model_id" {
+  description = "Inference profile id for the agent + vision model (e.g. eu.anthropic.claude-...). Copy from the Bedrock console."
+  type        = string
+}
+
+variable "judge_model_id" {
+  description = "Inference profile id for the safety judge (different tier from the agent)."
+  type        = string
+}

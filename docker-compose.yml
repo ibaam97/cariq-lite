@@ -1,7 +1,8 @@
 services:
   api:
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
@@ -10,6 +11,9 @@ services:
       S3_UPLOADS_BUCKET: ${S3_UPLOADS_BUCKET:-}
       KB_ID: ${KB_ID:-}
       KB_DATA_SOURCE_ID: ${KB_DATA_SOURCE_ID:-}
+      BEDROCK_AGENT_MODEL_ID: ${BEDROCK_AGENT_MODEL_ID:-}
+      BEDROCK_JUDGE_MODEL_ID: ${BEDROCK_JUDGE_MODEL_ID:-}
+      RETRIEVAL_MIN_SCORE: ${RETRIEVAL_MIN_SCORE:-0.4}
     volumes:
       - ${HOME}/.aws:/root/.aws:ro
     ports:

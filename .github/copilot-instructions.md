@@ -125,6 +125,10 @@ START → extract_image (skip if no image)
   step, force `submit_diagnosis` and set `origin="step_forced"`.
 - Return a tool_result for EVERY tool_use block in a response.
 - Tool errors are returned as error tool_results, not raised.
+- The model sees and cites short source ids (`S1`, `S2`, …) assigned per turn by
+  the server and deduped by KB chunk id; the server holds the S-id → chunk map.
+- Tool transcripts are not persisted; each turn rebuilds context from stored
+  user/assistant text only.
 - State tracks every retrieved chunk id. `citation_check` strips any cited
   source id not in that set and adds a review reason `fabricated_citation`.
 - Image extraction is a separate node/call returning a validated

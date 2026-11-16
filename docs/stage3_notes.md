@@ -1,5 +1,9 @@
 # Stage 3 verification
 
+These are the checks recorded at Stage 3. Subsequent fresh-PostgreSQL and
+container checks are recorded in [Stage 4 verification](./stage4_notes.md);
+the live Bedrock checks below are still pending.
+
 ## Automated checks
 
 | Check | Result |

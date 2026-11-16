@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.diagnosis import DiagnosisResult
+from app.schemas.image import ImageExtraction
 
 
 class ConversationCreateResponse(BaseModel):
@@ -24,11 +25,13 @@ class MessageResponse(BaseModel):
     role: Literal["user", "assistant"]
     content: str
     created_at: datetime
+    image_extraction: ImageExtraction | None = None
 
 
 class QuestionResponse(BaseModel):
     type: Literal["question"] = "question"
     question: str
+    image_extraction: ImageExtraction | None = None
 
 
 class DiagnosisTurnResponse(BaseModel):
@@ -36,6 +39,14 @@ class DiagnosisTurnResponse(BaseModel):
     result: DiagnosisResult
     sources: list[dict[str, Any]]
     needs_review: bool
+    review_reasons: list[str]
+    image_extraction: ImageExtraction | None = None
+
+
+class BlockedTurnResponse(BaseModel):
+    type: Literal["blocked"] = "blocked"
+    message: str
+    needs_review: Literal[True] = True
     review_reasons: list[str]
 
 

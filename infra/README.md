@@ -72,6 +72,18 @@ disable and delete.
 - Replace the example placeholders with real Bedrock inference profile ids in
   the gitignored `terraform.tfvars` before running `terraform plan`.
 
+### Stage 4
+- No new Terraform resources or permissions. Processed chat photos use the
+  existing private uploads bucket under `images/`; only `manuals/` is ingested
+  into the Knowledge Base.
+- Vision calls use `agent_model_id`; the independent safety judge uses
+  `judge_model_id`. Configure `BEDROCK_AGENT_MODEL_ID` and
+  `BEDROCK_JUDGE_MODEL_ID` for the API with the corresponding enabled model
+  profiles. Both calls use the Stage 3 app policy.
+- Local image, citation, safety, and blocked-response checks are recorded in
+  [Stage 4 verification](../docs/stage4_notes.md). Real Bedrock checks remain
+  separate; no infrastructure was applied.
+
 ## Manual steps
 - Enable model access for Titan Text Embeddings V2 (and later the Claude models)
   in the Bedrock console — not manageable in Terraform.

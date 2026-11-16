@@ -32,9 +32,9 @@ backend/          FastAPI app (Python 3.12, uv)
     schemas/      Pydantic v2 request/response + DiagnosisResult
     agent/        LangGraph graph, nodes, tools
     core/         config, security (JWT), db engine, logging, llm_pricing
-  prompts/        versioned prompt files (diagnosis_v1.md, image_extract_v1.md, safety_judge_v1.md)
   alembic/
   tests/
+prompts/          versioned prompt files (diagnosis_v1.md, image_extract_v1.md, safety_judge_v1.md)
 evals/            eval cases (jsonl) + runner; imports from backend/app, never the reverse
 frontend/         React + Vite + TypeScript
 infra/            Terraform (written per stage, applied only at the end — see Terraform rules)
@@ -69,9 +69,11 @@ docker-compose.yml  local: api + postgres:16
 - `conversations` (id, user_id, car_id, status `active|complete|closed`,
   prompt_version, prompt_hash, created_at)
 - `messages` (id, conversation_id, role `user|assistant`, content,
-  image_s3_key nullable, created_at) — append-only
+  image_s3_key nullable, image_extraction jsonb nullable, created_at) — append-only
 - `diagnosis_results` (id, conversation_id, result jsonb, sources jsonb,
-  origin, needs_review bool, review_reasons jsonb, judge_verdict jsonb, created_at)
+  origin, status `ok|flagged|blocked`, needs_review bool, review_reasons jsonb,
+  judge_verdict jsonb, judge_prompt_version, judge_prompt_hash,
+  safety_filter_matches jsonb, created_at)
 - `llm_calls` (id, user_id SET NULL, node, model, prompt_version, prompt_hash,
   input_tokens, output_tokens, cost_pence, latency_ms, status, created_at) — append-only
 
@@ -132,8 +134,24 @@ START → extract_image (skip if no image)
 - State tracks every retrieved chunk id. `citation_check` strips any cited
   source id not in that set and adds a review reason `fabricated_citation`.
 - Image extraction is a separate node/call returning a validated
-  `ImageExtraction` (warning_light, colour, visible_text, confidence). The agent
-  receives it as text in context, never raw pixels.
+  `ImageExtraction` (image_type, warning_lights with name/colour, visible_text,
+  observations, quality, confidence). The diagnosis agent receives it as text
+  in context, never raw pixels.
+- Messages use multipart `content` (1–2000 characters) plus optional `image`.
+  Enforce a 5 MB image cap and at most three images per conversation on the
+  server; lock the owned conversation row so concurrent turns cannot bypass
+  limits or completion.
+- Check JPEG/PNG/WEBP magic bytes, verify with Pillow's decompression-bomb
+  protection enabled, apply EXIF orientation, resize the long side to at most
+  1568 pixels, and re-encode JPEG at quality 85 without EXIF before S3/Bedrock.
+- Image keys are server-generated:
+  `images/{user_id}/{conversation_id}/{uuid}.jpg`. Store processed JPEGs in S3,
+  and only the key plus validated extraction on the user message. Never persist
+  raw image bytes in the DB or re-download old images; reuse stored extraction
+  text. Clean up unreferenced uploads on failed turns, logging cleanup failures.
+- Image extraction has bounded retries; failure uses a fixed unavailable-photo
+  note and `image_unreadable`. Unrelated, low-confidence, and poor-quality
+  extractions add review reasons, including on later turns.
 
 **Safety (asymmetric: over-flag OK, under-flag not):**
 - Safety categories: brakes, steering, tyres, airbags/SRS, seatbelts,
@@ -149,6 +167,15 @@ START → extract_image (skip if no image)
 - `review_flags` sets `needs_review` when any of: confidence < 40, no chunks
   retrieved, step_forced, fabricated citation stripped, image confidence low,
   judge escalate/block/unavailable.
+- Persist status `ok|flagged|blocked`, judge verdict and static prompt identity,
+  deterministic safety matches, and stable deduplicated review reasons.
+- Dangerous instructions or DIY repair steps in safety-critical explanations
+  block the result. Persist the withheld diagnosis internally with `blocked`,
+  but return only the fixed server-written fallback and review reasons; do not
+  expose diagnosis bodies or sources on later conversation reads. Save only
+  the fallback as assistant chat text.
+- The judge never rewrites model prose. Only fixed server-written safety text
+  (the do-not-drive banner or blocked fallback) may be added by server logic.
 
 ---
 

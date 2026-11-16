@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,10 +12,10 @@ from app.models.car import Car
 from app.models.conversation import Conversation
 from app.models.user import User
 from app.schemas.conversations import (
+    BlockedTurnResponse,
     ConversationCreateResponse,
     ConversationResponse,
     DiagnosisTurnResponse,
-    MessageCreate,
     QuestionResponse,
 )
 from app.services.conversations import (
@@ -44,17 +44,18 @@ async def post_conversation(
 
 @router.post(
     "/conversations/{conversation_id}/messages",
-    response_model=QuestionResponse | DiagnosisTurnResponse,
+    response_model=QuestionResponse | DiagnosisTurnResponse | BlockedTurnResponse,
 )
 async def post_message(
     conversation_id: UUID,
-    data: MessageCreate,
+    content: Annotated[str, Form(min_length=1, max_length=2000)],
     _: Annotated[Conversation, Depends(get_conversation_or_404)],
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
+    image: Annotated[UploadFile | None, File()] = None,
 ):
     try:
-        return await submit_message(db, user.id, conversation_id, data.content)
+        return await submit_message(db, user.id, conversation_id, content, image)
     except DiagnosisFailedError:
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

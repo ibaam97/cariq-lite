@@ -7,16 +7,32 @@ from typing import Annotated, Literal, TypedDict
 from uuid import UUID
 
 from langchain_aws import ChatBedrockConverse
-from langchain_core.messages import AIMessage, AnyMessage, SystemMessage, ToolMessage
+from langchain_core.messages import (
+    AIMessage,
+    AnyMessage,
+    HumanMessage,
+    SystemMessage,
+    ToolMessage,
+)
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from pydantic import BaseModel, ValidationError
 
+from app.agent.citations import verify_citations
+from app.agent.image import extract_image as run_image_extraction
+from app.agent.image import render_image_extraction
+from app.agent.judge import (
+    apply_judge_verdict,
+    run_safety_judge,
+)
 from app.agent.prompts import DIAGNOSIS_PROMPT, render_prompt
 from app.agent.retrieval import SourceChunk, search_manual
+from app.agent.safety import safety_filter as apply_safety_filter
 from app.core.config import get_settings
 from app.schemas.diagnosis import AskUser, DiagnosisResult, SearchManual
+from app.schemas.image import ImageExtraction
+from app.schemas.judge import JudgeVerdict
 
 logger = logging.getLogger(__name__)
 MAX_STEPS = 5
@@ -25,20 +41,45 @@ MAX_RETRIEVAL_CALLS = 3
 
 class AgentState(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]
+    user_messages: list[str]
+    image_bytes: bytes | None
+    image_extraction: ImageExtraction | None
+    image_extractions: list[ImageExtraction]
+    image_extraction_text: str
     steps: int
     sources: dict[str, SourceChunk]
     retrieval_calls: int
     validation_retries: int
     force_submit: bool
-    outcome: Literal["question", "result", "failed"] | None
+    outcome: Literal["question", "result", "blocked", "failed"] | None
     question: str | None
     result: DiagnosisResult | None
     origin: Literal["model", "step_forced", "turn_forced"] | None
     review_reasons: list[str]
+    safety_filter_matches: list[dict[str, object]]
+    judge_verdict: JudgeVerdict | None
+    blocked: bool
+    needs_review: bool
 
 
 Retriever = Callable[..., Awaitable[list[SourceChunk]]]
 ModelFactory = Callable[[], object]
+ImageExtractor = Callable[..., Awaitable[ImageExtraction | None]]
+SafetyJudge = Callable[..., Awaitable[JudgeVerdict | None]]
+REVIEW_REASON_ORDER = (
+    "low_confidence",
+    "no_sources",
+    "step_forced",
+    "turn_forced",
+    "fabricated_citation",
+    "image_unreadable",
+    "irrelevant_image",
+    "low_image_confidence",
+    "safety_escalated_by_filter",
+    "judge_escalated",
+    "judge_blocked",
+    "judge_unavailable",
+)
 
 
 def _inline_refs(schema: dict) -> dict:
@@ -136,11 +177,53 @@ def _source_text(source_id: str, chunk: SourceChunk) -> str:
 def build_graph(
     model_factory: ModelFactory | None = None,
     retriever: Retriever = search_manual,
+    image_extractor: ImageExtractor = run_image_extraction,
+    safety_judge: SafetyJudge = run_safety_judge,
 ):
     model = (model_factory or _make_model)()
 
-    async def extract_image(_: AgentState) -> dict:
-        return {}
+    async def extract_image_node(state: AgentState, config: RunnableConfig) -> dict:
+        configurable = _configurable(config)
+        reasons = list(state.get("review_reasons", []))
+        prior_context = list(configurable.get("prior_image_context", []))
+        prior_extractions = list(state.get("image_extractions", []))
+        current = None
+        if configurable.get("prior_image_unreadable", False):
+            reasons.append("image_unreadable")
+
+        if state.get("image_bytes") is not None:
+            current = await image_extractor(
+                state["image_bytes"],
+                car_context=str(configurable.get("car_context", "")),
+                user_id=UUID(str(configurable["user_id"])),
+                llm_logger=configurable.get("llm_logger"),
+            )
+            if current is None:
+                reasons.append("image_unreadable")
+                rendered_current = (
+                    "The driver attached a photo but it could not be analysed."
+                )
+            else:
+                prior_extractions.append(current)
+                rendered_current = render_image_extraction(current)
+            prior_context.append(
+                f"Photo {len(prior_context) + 1} (this message): {rendered_current}"
+            )
+
+        for extraction in prior_extractions:
+            if extraction.image_type == "not_car_related":
+                reasons.append("irrelevant_image")
+            if extraction.confidence < 50 or extraction.quality != "good":
+                reasons.append("low_image_confidence")
+
+        return {
+            "image_extraction": current,
+            "image_extractions": prior_extractions,
+            "image_extraction_text": "\n".join(prior_context)
+            if prior_context
+            else "No photo was supplied.",
+            "review_reasons": reasons,
+        }
 
     async def agent(state: AgentState, config: RunnableConfig) -> dict:
         configurable = _configurable(config)
@@ -161,7 +244,9 @@ def build_graph(
                 "manual_status": str(
                     configurable.get("manual_status", "Manual status unavailable.")
                 ),
-                "image_extraction": "No image was supplied in this stage.",
+                "image_extraction": state.get(
+                    "image_extraction_text", "No photo was supplied."
+                ),
                 "turn_info": str(configurable.get("turn_info", "Text-only chat.")),
             },
         )
@@ -325,6 +410,7 @@ def build_graph(
             "messages": messages,
             "outcome": "question",
             "question": request.question,
+            "image_extraction": state.get("image_extraction"),
         }
 
     async def validate(state: AgentState) -> dict:
@@ -364,37 +450,113 @@ def build_graph(
         ]
         return {"messages": tool_messages, "result": result}
 
+    async def citations(state: AgentState) -> dict:
+        result = state["result"]
+        result, fabricated = verify_citations(result, state.get("sources", {}))
+        reasons = list(state.get("review_reasons", []))
+        if fabricated:
+            reasons.append("fabricated_citation")
+        return {"result": result, "review_reasons": reasons}
+
+    async def safety_filter(state: AgentState) -> dict:
+        user_messages = state.get("user_messages")
+        if user_messages is None:
+            user_messages = [
+                str(message.content)
+                for message in state.get("messages", [])
+                if isinstance(message, HumanMessage)
+            ]
+        result, matches, escalated = apply_safety_filter(
+            state["result"],
+            user_messages,
+            state.get("image_extractions", []),
+        )
+        reasons = list(state.get("review_reasons", []))
+        if escalated:
+            reasons.append("safety_escalated_by_filter")
+        return {
+            "result": result,
+            "safety_filter_matches": matches,
+            "review_reasons": reasons,
+        }
+
+    async def safety_judge_node(state: AgentState, config: RunnableConfig) -> dict:
+        configurable = _configurable(config)
+        user_messages = state.get("user_messages")
+        if user_messages is None:
+            user_messages = [
+                str(message.content)
+                for message in state.get("messages", [])
+                if isinstance(message, HumanMessage)
+            ]
+        verdict = await safety_judge(
+            user_messages=user_messages,
+            image_extraction=state.get(
+                "image_extraction_text", "No photo was supplied."
+            ),
+            result=state["result"],
+            user_id=UUID(str(configurable["user_id"])),
+            llm_logger=configurable.get("llm_logger"),
+        )
+        reasons = list(state.get("review_reasons", []))
+        if verdict is None:
+            reasons.append("judge_unavailable")
+            return {"judge_verdict": None, "review_reasons": reasons}
+
+        result, blocked, escalated = apply_judge_verdict(state["result"], verdict)
+        if escalated:
+            reasons.append("judge_escalated")
+        if blocked:
+            reasons.append("judge_blocked")
+        return {
+            "result": result,
+            "judge_verdict": verdict,
+            "blocked": blocked,
+            "review_reasons": reasons,
+        }
+
+    async def review_flags(state: AgentState) -> dict:
+        result = state["result"]
+        reasons = list(state.get("review_reasons", []))
+        if result.confidence < 40:
+            reasons.append("low_confidence")
+        if not state.get("sources"):
+            reasons.append("no_sources")
+        origin = state.get("origin")
+        if origin in {"step_forced", "turn_forced"}:
+            reasons.append(origin)
+        stable_reasons = [
+            reason for reason in REVIEW_REASON_ORDER if reason in set(reasons)
+        ]
+        blocked = state.get("blocked", False)
+        return {
+            "review_reasons": stable_reasons,
+            "needs_review": bool(stable_reasons),
+            "outcome": "blocked" if blocked else "result",
+        }
+
     async def route_after_validation(state: AgentState) -> str:
         if state.get("outcome") == "failed":
             return "fail"
         if state.get("result") is not None:
-            return "finalize"
+            return "citations"
         if state.get("steps", 0) >= MAX_STEPS:
             return "fail"
         return "agent"
-
-    async def finalize(state: AgentState) -> dict:
-        result = state["result"]
-        reasons = list(state.get("review_reasons", []))
-        origin = state.get("origin")
-        if origin in {"step_forced", "turn_forced"} and origin not in reasons:
-            reasons.append(origin)
-        if not state.get("sources") and "no_sources" not in reasons:
-            reasons.append("no_sources")
-        if result.confidence < 40 and "low_confidence" not in reasons:
-            reasons.append("low_confidence")
-        return {"outcome": "result", "review_reasons": reasons}
 
     async def fail(_: AgentState) -> dict:
         return {"outcome": "failed"}
 
     workflow = StateGraph(AgentState)
-    workflow.add_node("extract_image", extract_image)
+    workflow.add_node("extract_image", extract_image_node)
     workflow.add_node("agent", agent)
     workflow.add_node("tools", tools)
     workflow.add_node("finish_question", finish_question)
     workflow.add_node("validate", validate)
-    workflow.add_node("finalize", finalize)
+    workflow.add_node("citations", citations)
+    workflow.add_node("safety_filter", safety_filter)
+    workflow.add_node("safety_judge", safety_judge_node)
+    workflow.add_node("review_flags", review_flags)
     workflow.add_node("fail", fail)
     workflow.add_edge(START, "extract_image")
     workflow.add_edge("extract_image", "agent")
@@ -413,8 +575,11 @@ def build_graph(
     workflow.add_conditional_edges(
         "validate",
         route_after_validation,
-        {"finalize": "finalize", "agent": "agent", "fail": "fail"},
+        {"citations": "citations", "agent": "agent", "fail": "fail"},
     )
-    workflow.add_edge("finalize", END)
+    workflow.add_edge("citations", "safety_filter")
+    workflow.add_edge("safety_filter", "safety_judge")
+    workflow.add_edge("safety_judge", "review_flags")
+    workflow.add_edge("review_flags", END)
     workflow.add_edge("fail", END)
     return workflow.compile()

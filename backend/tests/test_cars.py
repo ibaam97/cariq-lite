@@ -5,7 +5,7 @@ import pytest
 
 async def register(client, email: str) -> str:
     response = await client.post(
-        "/auth/register",
+        "/api/auth/register",
         json={"email": email, "password": "correct-horse"},
     )
     assert response.status_code == 201
@@ -14,7 +14,7 @@ async def register(client, email: str) -> str:
 
 async def create_car(client, token: str) -> str:
     response = await client.post(
-        "/cars",
+        "/api/cars",
         headers={"Authorization": f"Bearer {token}"},
         json={"make": "Volvo", "model": "V60", "year": 2022, "mileage": 25000},
     )
@@ -31,7 +31,7 @@ async def test_other_user_gets_404_for_car_operations(client, method):
 
     response = await client.request(
         method.upper(),
-        f"/cars/{car_id}",
+        f"/api/cars/{car_id}",
         headers={"Authorization": f"Bearer {other_token}"},
         json={"mileage": 30000} if method == "patch" else None,
     )
@@ -44,30 +44,43 @@ async def test_car_crud_and_list_are_scoped_to_user(client):
     car_id = await create_car(client, token)
     headers = {"Authorization": f"Bearer {token}"}
 
-    fetched = await client.get(f"/cars/{car_id}", headers=headers)
+    fetched = await client.get(f"/api/cars/{car_id}", headers=headers)
     assert fetched.status_code == 200
     assert fetched.json()["make"] == "Volvo"
 
     updated = await client.patch(
-        f"/cars/{car_id}", headers=headers, json={"mileage": 26000}
+        f"/api/cars/{car_id}", headers=headers, json={"mileage": 26000}
     )
     assert updated.status_code == 200
     assert updated.json()["mileage"] == 26000
 
-    listed = await client.get("/cars", headers=headers)
+    listed = await client.get("/api/cars", headers=headers)
     assert listed.status_code == 200
     assert len(listed.json()) == 1
 
-    deleted = await client.delete(f"/cars/{car_id}", headers=headers)
+    deleted = await client.delete(f"/api/cars/{car_id}", headers=headers)
     assert deleted.status_code == 204
-    assert (await client.get(f"/cars/{car_id}", headers=headers)).status_code == 404
+    assert (await client.get(f"/api/cars/{car_id}", headers=headers)).status_code == 404
 
 
 @pytest.mark.asyncio
-async def test_health_is_available_without_auth(client):
-    response = await client.get("/health")
+async def test_health_is_available_without_auth(client, monkeypatch):
+    async def database_available():
+        return True
+
+    monkeypatch.setattr(
+        "app.services.health.database_is_healthy", database_available
+    )
+    response = await client.get("/api/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+    openapi = await client.get("/api/openapi.json")
+    assert openapi.status_code == 200
+    assert "/api/health" in openapi.json()["paths"]
+    assert "/api/cars" in openapi.json()["paths"]
+    assert (await client.get("/api/docs")).status_code == 200
+    assert (await client.get("/health")).status_code == 404
 
 
 @pytest.mark.asyncio
@@ -77,12 +90,12 @@ async def test_car_rejects_null_patch_and_year_above_next_year(client):
     headers = {"Authorization": f"Bearer {token}"}
 
     null_patch = await client.patch(
-        f"/cars/{car_id}", headers=headers, json={"mileage": None}
+        f"/api/cars/{car_id}", headers=headers, json={"mileage": None}
     )
     assert null_patch.status_code == 422
 
     too_new = await client.post(
-        "/cars",
+        "/api/cars",
         headers=headers,
         json={
             "make": "Volvo",

@@ -8,13 +8,13 @@ from typing import Any
 from uuid import UUID
 
 from botocore.exceptions import BotoCoreError, ClientError
-from langchain_aws import ChatBedrockConverse
 from langchain_core.messages import SystemMessage
 from pydantic import ValidationError
 
 from app.agent.prompts import load_prompt, render_prompt
 from app.agent.safety import escalate_full_shape
 from app.core.config import get_settings
+from app.core.llm_provider import get_llm_provider
 from app.schemas.diagnosis import DiagnosisResult
 from app.schemas.judge import JudgeVerdict
 from app.services.llm_logging import log_llm_call
@@ -38,9 +38,8 @@ def _make_model():
     settings = get_settings()
     if not settings.bedrock_judge_model_id:
         raise RuntimeError("The Bedrock safety judge model is not configured")
-    return ChatBedrockConverse(
-        model=settings.bedrock_judge_model_id,
-        region_name=settings.aws_region,
+    return get_llm_provider().create_chat_model(
+        model_id=settings.bedrock_judge_model_id,
         temperature=0,
         max_tokens=800,
     )

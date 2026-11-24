@@ -1,0 +1,10 @@
+KB_ID=replace-with-development-knowledge-base-id
+KB_DATA_SOURCE_ID=replace-with-development-data-source-id
+S3_UPLOADS_BUCKET=dev-cariq-lite-uploads-account-id
+AWS_REGION=eu-west-1
+BEDROCK_AGENT_MODEL_ID=eu.anthropic.claude-sonnet-4-5-20250929-v1:0
+BEDROCK_JUDGE_MODEL_ID=eu.anthropic.claude-haiku-4-5-20251001-v1:0
+BEDROCK_IMAGE_MODEL_ID=eu.anthropic.claude-haiku-4-5-20251001-v1:0
+BEDROCK_TOPIC_MODEL_ID=eu.anthropic.claude-haiku-4-5-20251001-v1:0
+RETRIEVAL_MIN_SCORE=0.4
+DIAGNOSIS_PROMPT_VERSION=v1

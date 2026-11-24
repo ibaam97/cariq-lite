@@ -114,7 +114,8 @@ flowchart TB
   ingestion/retrieval wrappers, image upload validation, and LLM telemetry.
 - **`app/models/`** defines SQLAlchemy 2.0 async entities and relationships.
 - **`app/core/`** owns configuration, the async engine/session dependency, JWT
-  and password security, AWS session setup, and logging/pricing helpers.
+  and password security, AWS session setup, the `LLMProvider` protocol with its
+  Bedrock implementation, and logging/pricing helpers.
 - **`app/agent/`** owns the LangGraph workflow, model calls, prompt rendering,
   retrieval, citation and safety nodes.
 - **`backend/alembic/`** owns the ordered schema history. The application does
@@ -136,16 +137,16 @@ The main API surfaces are:
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /health` | Unauthenticated process health response |
-| `POST /auth/register`, `POST /auth/login` | Create an account or obtain a bearer token |
-| `GET/POST /cars`, `GET/PATCH/DELETE /cars/{car_id}` | User-owned car CRUD |
-| `POST /cars/{car_id}/documents` | Validate a PDF, store it and begin Knowledge Base ingestion |
-| `GET /cars/{car_id}/documents` | List a user's documents for an owned car |
-| `GET /cars/{car_id}/documents/{document_id}` | Refresh and return ingestion status |
-| `DELETE /cars/{car_id}/documents/{document_id}` | Remove the S3 objects and document record |
-| `POST /cars/{car_id}/conversations` | Create a prompt-versioned conversation for an owned car |
-| `POST /conversations/{conversation_id}/messages` | Run one diagnosis turn with required multipart `content` and an optional `image` file |
-| `GET /conversations/{conversation_id}` | Retrieve the owned conversation and its persisted messages/result |
+| `GET /api/health` | Unauthenticated database readiness check; returns 503 when the database is unavailable |
+| `POST /api/auth/register`, `POST /api/auth/login` | Create an account or obtain a bearer token |
+| `GET/POST /api/cars`, `GET/PATCH/DELETE /api/cars/{car_id}` | User-owned car CRUD |
+| `POST /api/cars/{car_id}/documents` | Validate a PDF, store it and begin Knowledge Base ingestion |
+| `GET /api/cars/{car_id}/documents` | List a user's documents for an owned car |
+| `GET /api/cars/{car_id}/documents/{document_id}` | Refresh and return ingestion status |
+| `DELETE /api/cars/{car_id}/documents/{document_id}` | Remove the S3 objects and document record |
+| `POST /api/cars/{car_id}/conversations` | Create a prompt-versioned conversation for an owned car |
+| `POST /api/conversations/{conversation_id}/messages` | Run one diagnosis turn with required multipart `content` and an optional `image` file |
+| `GET /api/conversations/{conversation_id}` | Retrieve the owned conversation and its persisted messages/result |
 
 Conversation message bodies are constrained to 1–2000 characters. Message
 requests are authenticated and resolved against the conversation owner before
@@ -276,6 +277,17 @@ All inference still goes through AWS Bedrock.
 
 The graph keeps the model's authority deliberately narrow:
 
+0. **`topic_check`** — A text-only classification call using
+   `BEDROCK_TOPIC_MODEL_ID` (falling back to the judge model) checks the latest
+   message with up to six recent
+   user/assistant messages and an attachment-presence flag (never photo pixels).
+   It asks for JSON text, then validates it as `TopicVerdict`, so models without
+   structured-output or tool-call support can still be used.
+   Car faults, warning lights, owner-manual questions, and relevant short replies
+   proceed. Off-topic content ends the graph with a fixed 422 redirect; classifier
+   failure ends it with a retryable 503. Neither persists a chat turn, consumes
+   an image slot, nor invokes the downstream nodes. Any pre-uploaded image is
+   cleaned up. This check does not replace citation or safety validation.
 1. **`extract_image`** — Calls the vision model only when the current message
    has a processed image. The diagnosis model receives the resulting text
    extraction, not raw pixels. Earlier extraction context is reused without
@@ -400,6 +412,8 @@ hazard. The judge cannot reverse deterministic safety escalation.
 | Invalid/oversized manual or image | 422/413 before any S3 or Bedrock call |
 | Per-car document or per-conversation image limit reached | 409 |
 | User does not own car/conversation | 404 |
+| Off-topic user message | Fixed 422 redirect; no persisted turn or downstream model/tool calls |
+| Topic checker timeout/invalid output twice | Retryable 503; conversation remains active |
 | Bedrock ingestion already running | Keep document pending with no job ID; polling can retry |
 | S3/Bedrock client failure | Log internal details; return a generic 502 or fail closed for the judge |
 | Diagnosis timeout | 504; do not persist a half turn |
@@ -409,9 +423,14 @@ hazard. The judge cannot reverse deterministic safety escalation.
 | LLM telemetry insert failure | Log it; do not break the user request |
 | Blocking safety finding | Return only the constant fallback; persist the withheld result as blocked |
 
-The whole graph has a 180-second ceiling, allowing room for the bounded image
-and judge retries in addition to the diagnosis loop. The per-call timeouts do
-not permit an unbounded workflow.
+The whole graph has a server-defined ceiling in
+`GRAPH_TIMEOUT_SECONDS`, in addition to bounded image and judge retries. The
+per-call timeouts do not permit an unbounded workflow.
+The topic checker has a twelve-second timeout per attempt and one retry, inside
+the same graph deadline.
+The topic checker has an eight-second timeout per attempt and one retry, inside
+the same graph deadline. It uses `topic_check_v1.md`; every attempt records the
+static template hash, model identity, usage, latency, and status in `llm_calls`.
 
 The `llm_calls` table records node, model, prompt version/hash, token counts,
 latency, status, and cost in integer minor units when available. Model calls
@@ -461,3 +480,26 @@ administration uses SSM rather than SSH. Deployment remains a later stage.
 The architecture intentionally excludes streaming/SSE, OCR for scanned
 manuals, vector extensions in PostgreSQL, LangGraph checkpointers, refresh
 tokens, password reset, quotas, payments, and a review-queue UI.
+
+## 13. Evaluation boundary
+
+The opt-in [`evals/`](../evals/) package imports the application, never the
+other way around. Its fixture script either uploads an owner manual to a
+dedicated evaluation user and car through the existing services, or reuses an
+already-owned manual car without changing its S3 metadata. A separate matching
+car has no documents.
+
+The diagnosis suite creates a fresh conversation per case and calls the same
+`run_turn` service as the API. Multi-turn cases proceed only while the prior
+turn asked a question. The judge suite calls the independent safety judge
+directly with hand-written, schema-validated results. The runner collects
+per-node telemetry while still writing `llm_calls`, checks explicit
+expectations, and records JSON plus Markdown summaries. Blocked diagnosis text
+and manual excerpts are not copied into run artifacts.
+
+`DIAGNOSIS_PROMPT_VERSION` selects the default template. The selected version
+and static-template hash are pinned on conversation creation and checked on
+later turns; the runner may select a different version per run. Evaluation
+calls are never made by pytest or CI and require an explicit confirmation
+unless `--yes` is given. Page ground truth, photos, AWS resources, and live
+v1/v2 results are currently pending; see [RESULTS.md](../evals/RESULTS.md).

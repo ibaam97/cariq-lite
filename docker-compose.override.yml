@@ -1,4 +1,7 @@
 services:
+  api:
+    user: "0:0"
+
   db:
     ports:
       - "5432:5432"

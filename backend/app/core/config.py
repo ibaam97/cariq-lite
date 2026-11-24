@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     kb_data_source_id: str | None = None
     bedrock_agent_model_id: str = "eu.anthropic.claude-sonnet-4-5-20250929-v1:0"
     bedrock_judge_model_id: str | None = None
+    bedrock_image_model_id: str | None = None
+    bedrock_topic_model_id: str | None = None
+    diagnosis_prompt_version: str = Field(default="v1", pattern=r"^v[1-9]\d*$")
     retrieval_min_score: float = Field(default=0.4, ge=0, le=1)
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")

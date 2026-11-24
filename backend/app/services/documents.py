@@ -150,12 +150,13 @@ async def upload_document(
         select(func.count(Document.id)).where(
             Document.user_id == user_id,
             Document.car_id == car_id,
+            Document.status.in_(["pending", "ready"]),
         )
     )
     if count_result.scalar_one() >= MAX_DOCUMENTS_PER_CAR:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="A car can have at most 3 documents.",
+            detail="A car can have at most 3 pending or ready documents.",
         )
 
     document = Document(

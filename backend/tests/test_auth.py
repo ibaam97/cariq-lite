@@ -10,7 +10,7 @@ from app.core.config import get_settings
 @pytest.mark.asyncio
 async def test_register_and_login(client):
     registered = await client.post(
-        "/auth/register",
+        "/api/auth/register",
         json={"email": "driver@example.com", "password": "correct-horse"},
     )
     assert registered.status_code == 201
@@ -18,7 +18,7 @@ async def test_register_and_login(client):
     assert registered.json()["access_token"]
 
     logged_in = await client.post(
-        "/auth/login",
+        "/api/auth/login",
         json={"email": "driver@example.com", "password": "correct-horse"},
     )
     assert logged_in.status_code == 200
@@ -28,12 +28,12 @@ async def test_register_and_login(client):
 @pytest.mark.asyncio
 async def test_bad_password_returns_401(client):
     await client.post(
-        "/auth/register",
+        "/api/auth/register",
         json={"email": "driver@example.com", "password": "correct-horse"},
     )
 
     response = await client.post(
-        "/auth/login",
+        "/api/auth/login",
         json={"email": "driver@example.com", "password": "wrong-password"},
     )
     assert response.status_code == 401
@@ -51,6 +51,6 @@ async def test_expired_token_returns_401(client):
     )
 
     response = await client.get(
-        "/cars", headers={"Authorization": f"Bearer {expired_token}"}
+        "/api/cars", headers={"Authorization": f"Bearer {expired_token}"}
     )
     assert response.status_code == 401

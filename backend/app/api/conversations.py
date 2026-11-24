@@ -22,7 +22,7 @@ from app.services.conversations import (
     DiagnosisFailedError,
     create_conversation,
     get_conversation,
-    submit_message,
+    run_turn,
 )
 
 router = APIRouter(tags=["conversations"])
@@ -55,7 +55,7 @@ async def post_message(
     image: Annotated[UploadFile | None, File()] = None,
 ):
     try:
-        return await submit_message(db, user.id, conversation_id, content, image)
+        return await run_turn(db, user.id, conversation_id, content, image)
     except DiagnosisFailedError:
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

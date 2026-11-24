@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: cariq
+      POSTGRES_USER: cariq
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in /opt/cariq/db/.env}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cariq -d cariq"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:?Set AWS_REGION in /opt/cariq/db/.env}
+        awslogs-group: ${LOG_GROUP:?Set LOG_GROUP in /opt/cariq/db/.env}
+        awslogs-stream: db
+
+volumes:
+  pgdata:

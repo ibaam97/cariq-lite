@@ -40,13 +40,13 @@ def fake_aws(monkeypatch):
 
 async def register_and_create_car(client: AsyncClient, email: str) -> tuple[str, str]:
     registered = await client.post(
-        "/auth/register",
+        "/api/auth/register",
         json={"email": email, "password": "correct-horse"},
     )
     assert registered.status_code == 201
     token = registered.json()["access_token"]
     created = await client.post(
-        "/cars",
+        "/api/cars",
         headers={"Authorization": f"Bearer {token}"},
         json={"make": "Volvo", "model": "V60", "year": date.today().year, "mileage": 1000},
     )
@@ -56,7 +56,7 @@ async def register_and_create_car(client: AsyncClient, email: str) -> tuple[str,
 
 async def upload_test_document(client: AsyncClient, token: str, car_id: str):
     return await client.post(
-        f"/cars/{car_id}/documents",
+        f"/api/cars/{car_id}/documents",
         headers={"Authorization": f"Bearer {token}"},
         files={"file": ("manual.pdf", b"%PDF-1.7 placeholder", "application/pdf")},
     )
@@ -67,7 +67,7 @@ async def test_non_pdf_bytes_are_rejected_before_storage(client, fake_aws):
     token, car_id = await register_and_create_car(client, "pdf-check@example.com")
 
     response = await client.post(
-        f"/cars/{car_id}/documents",
+        f"/api/cars/{car_id}/documents",
         headers={"Authorization": f"Bearer {token}"},
         files={"file": ("manual.pdf", b"not a PDF", "application/pdf")},
     )
@@ -81,7 +81,7 @@ async def test_oversized_pdf_is_rejected(client, fake_aws):
     token, car_id = await register_and_create_car(client, "large-pdf@example.com")
 
     response = await client.post(
-        f"/cars/{car_id}/documents",
+        f"/api/cars/{car_id}/documents",
         headers={"Authorization": f"Bearer {token}"},
         files={
             "file": (
@@ -106,7 +106,7 @@ async def test_scanned_pdf_is_rejected_with_ocr_message(client, fake_aws):
     token, car_id = await register_and_create_car(client, "scanned-pdf@example.com")
 
     response = await client.post(
-        f"/cars/{car_id}/documents",
+        f"/api/cars/{car_id}/documents",
         headers={"Authorization": f"Bearer {token}"},
         files={"file": ("scan.pdf", pdf, "application/pdf")},
     )
@@ -187,7 +187,7 @@ async def test_upload_failure_marks_failed_and_hides_aws_error(
     assert "private AWS detail" not in response.text
 
     listed = await client.get(
-        f"/cars/{car_id}/documents",
+        f"/api/cars/{car_id}/documents",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert listed.status_code == 200
@@ -196,15 +196,64 @@ async def test_upload_failure_marks_failed_and_hides_aws_error(
 
 
 @pytest.mark.asyncio
-async def test_fourth_document_for_a_car_returns_409(client, fake_aws, monkeypatch):
+async def test_failed_uploads_do_not_block_retry(client, fake_aws, monkeypatch):
+    async def accept_test_pdf(file):
+        return b"%PDF-1.7 test content"
+
+    def fail_ingestion():
+        raise ClientError(
+            {"Error": {"Code": "InternalException", "Message": "AWS unavailable"}},
+            "StartIngestionJob",
+        )
+
+    monkeypatch.setattr(documents, "validate_pdf_upload", accept_test_pdf)
+    start_ingestion = kb.start_ingestion
+    monkeypatch.setattr(kb, "start_ingestion", fail_ingestion)
+    token, car_id = await register_and_create_car(client, "retry-upload@example.com")
+    for _ in range(3):
+        response = await upload_test_document(client, token, car_id)
+        assert response.status_code == 502
+
+    monkeypatch.setattr(kb, "start_ingestion", start_ingestion)
+    response = await upload_test_document(client, token, car_id)
+
+    assert response.status_code == 201
+    assert response.json()["status"] == "pending"
+    listed = await client.get(
+        f"/api/cars/{car_id}/documents",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert listed.status_code == 200
+    assert sorted(document["status"] for document in listed.json()) == [
+        "failed", "failed", "failed", "pending"
+    ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("document_status", ["pending", "ready"])
+async def test_fourth_document_for_a_car_returns_409(
+    client, fake_aws, monkeypatch, document_status
+):
     async def accept_test_pdf(file):
         return b"%PDF-1.7 test content"
 
     monkeypatch.setattr(documents, "validate_pdf_upload", accept_test_pdf)
+    monkeypatch.setattr(kb, "start_ingestion", lambda: "test-job-id")
+    monkeypatch.setattr(
+        kb,
+        "get_document_status",
+        lambda s3_uri, ingestion_job_id=None: (document_status, None),
+    )
     token, car_id = await register_and_create_car(client, "document-limit@example.com")
     for _ in range(3):
         response = await upload_test_document(client, token, car_id)
         assert response.status_code == 201
+        polled = await client.get(
+            f"/api/cars/{car_id}/documents/{response.json()['id']}",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert polled.status_code == 200
+        assert polled.json()["status"] == document_status
 
     response = await upload_test_document(client, token, car_id)
     assert response.status_code == 409
@@ -229,7 +278,7 @@ async def test_other_user_gets_404_for_car_documents(
     uploaded = await upload_test_document(client, owner_token, owner_car_id)
     document_id = uploaded.json()["id"]
     headers = {"Authorization": f"Bearer {other_token}"}
-    path = f"/cars/{owner_car_id}/documents"
+    path = f"/api/cars/{owner_car_id}/documents"
 
     if operation == "list":
         response = await client.get(path, headers=headers)
@@ -260,7 +309,7 @@ async def test_document_status_poll_retries_ingestion_when_job_id_missing(
     headers = {"Authorization": f"Bearer {token}"}
 
     polled = await client.get(
-        f"/cars/{car_id}/documents/{uploaded.json()['id']}", headers=headers
+        f"/api/cars/{car_id}/documents/{uploaded.json()['id']}", headers=headers
     )
 
     assert polled.status_code == 200
@@ -281,7 +330,7 @@ async def test_delete_removes_objects_reingests_and_deletes_row(
     document_id = uploaded.json()["id"]
 
     response = await client.delete(
-        f"/cars/{car_id}/documents/{document_id}",
+        f"/api/cars/{car_id}/documents/{document_id}",
         headers={"Authorization": f"Bearer {token}"},
     )
 
@@ -292,7 +341,7 @@ async def test_delete_removes_objects_reingests_and_deletes_row(
     ]
     assert len(fake_aws["ingestion"]) == 2
     remaining = await client.get(
-        f"/cars/{car_id}/documents",
+        f"/api/cars/{car_id}/documents",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert remaining.json() == []

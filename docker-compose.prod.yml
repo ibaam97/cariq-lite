@@ -1,0 +1,43 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - .env.prod
+    ports:
+      - "80:8000"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:?Set AWS_REGION in /opt/cariq/deploy.env}
+        awslogs-group: ${LOG_GROUP:?Set LOG_GROUP in /opt/cariq/deploy.env}
+        awslogs-stream: api
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: cariq
+      POSTGRES_USER: cariq
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.prod}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cariq -d cariq"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:?Set AWS_REGION in /opt/cariq/deploy.env}
+        awslogs-group: ${LOG_GROUP:?Set LOG_GROUP in /opt/cariq/deploy.env}
+        awslogs-stream: db
+
+volumes:
+  pgdata:

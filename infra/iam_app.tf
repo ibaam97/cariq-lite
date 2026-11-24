@@ -1,8 +1,13 @@
 # Permissions for the API process. This standalone policy is attached to the
-# EC2 role in stage 7. Access is limited to configured models, this KB, and
+# ECS task role in stage 7. Access is limited to configured models, this KB, and
 # the manuals/images prefixes in the uploads bucket.
 locals {
-  llm_profile_ids = toset([var.agent_model_id, var.judge_model_id])
+  llm_profile_ids = toset([
+    var.agent_model_id,
+    var.judge_model_id,
+    var.image_model_id,
+    var.topic_model_id,
+  ])
   llm_model_ids = toset([
     for id in local.llm_profile_ids :
     replace(id, "/^(eu|us|apac|global)\\./", "")

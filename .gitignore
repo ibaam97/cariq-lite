@@ -1,4 +1,6 @@
 .env
+.env.prod
+.env.prod.*
 .venv/
 __pycache__/
 *.py[cod]
@@ -10,3 +12,7 @@ infra/*.tfstate*
 infra/.terraform/
 infra/*.tfvars
 !infra/terraform.tfvars.example
+evals/fixtures.json
+evals/fixtures.json.tmp
+evals/images/*
+!evals/images/.gitkeep

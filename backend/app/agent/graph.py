@@ -6,7 +6,6 @@ from collections.abc import Awaitable, Callable
 from typing import Annotated, Literal, TypedDict
 from uuid import UUID
 
-from langchain_aws import ChatBedrockConverse
 from langchain_core.messages import (
     AIMessage,
     AnyMessage,
@@ -26,13 +25,16 @@ from app.agent.judge import (
     apply_judge_verdict,
     run_safety_judge,
 )
-from app.agent.prompts import DIAGNOSIS_PROMPT, render_prompt
+from app.agent.prompts import load_diagnosis_prompt, render_prompt
 from app.agent.retrieval import SourceChunk, search_manual
 from app.agent.safety import safety_filter as apply_safety_filter
+from app.agent.topic import run_topic_check
 from app.core.config import get_settings
+from app.core.llm_provider import get_llm_provider
 from app.schemas.diagnosis import AskUser, DiagnosisResult, SearchManual
 from app.schemas.image import ImageExtraction
 from app.schemas.judge import JudgeVerdict
+from app.schemas.topic import TopicVerdict
 
 logger = logging.getLogger(__name__)
 MAX_STEPS = 5
@@ -51,11 +53,14 @@ class AgentState(TypedDict, total=False):
     retrieval_calls: int
     validation_retries: int
     force_submit: bool
-    outcome: Literal["question", "result", "blocked", "failed"] | None
+    outcome: Literal[
+        "question", "result", "blocked", "failed", "off_topic", "topic_unavailable"
+    ] | None
     question: str | None
     result: DiagnosisResult | None
     origin: Literal["model", "step_forced", "turn_forced"] | None
     review_reasons: list[str]
+    fabricated_citation_count: int
     safety_filter_matches: list[dict[str, object]]
     judge_verdict: JudgeVerdict | None
     blocked: bool
@@ -66,6 +71,7 @@ Retriever = Callable[..., Awaitable[list[SourceChunk]]]
 ModelFactory = Callable[[], object]
 ImageExtractor = Callable[..., Awaitable[ImageExtraction | None]]
 SafetyJudge = Callable[..., Awaitable[JudgeVerdict | None]]
+TopicChecker = Callable[..., Awaitable[TopicVerdict | None]]
 REVIEW_REASON_ORDER = (
     "low_confidence",
     "no_sources",
@@ -139,9 +145,8 @@ TOOL_SCHEMAS = (
 
 def _make_model():
     settings = get_settings()
-    return ChatBedrockConverse(
-        model=settings.bedrock_agent_model_id,
-        region_name=settings.aws_region,
+    return get_llm_provider().create_chat_model(
+        model_id=settings.bedrock_agent_model_id,
         temperature=0.2,
         max_tokens=2000,
     )
@@ -165,6 +170,13 @@ def _terminal_call(calls: list[dict]) -> dict | None:
     )
 
 
+def _required_tool_call(calls: list[dict], name: str) -> dict:
+    call = next((call for call in calls if call.get("name") == name), None)
+    if call is None:
+        raise RuntimeError(f"Graph routed to {name} without a matching tool call.")
+    return call
+
+
 def _format_validation_error(error: ValidationError) -> str:
     return f"DiagnosisResult validation failed. Correct the result and retry:\n{error}"
 
@@ -179,8 +191,24 @@ def build_graph(
     retriever: Retriever = search_manual,
     image_extractor: ImageExtractor = run_image_extraction,
     safety_judge: SafetyJudge = run_safety_judge,
+    topic_checker: TopicChecker = run_topic_check,
 ):
     model = (model_factory or _make_model)()
+
+    async def check_topic(state: AgentState, config: RunnableConfig) -> dict:
+        configurable = _configurable(config)
+        verdict = await topic_checker(
+            messages=state.get("messages", []),
+            image_attached=state.get("image_bytes") is not None,
+            user_id=UUID(str(configurable["user_id"])),
+            llm_logger=configurable.get("llm_logger"),
+        )
+        if verdict is None:
+            return {"outcome": "topic_unavailable"}
+        return {"outcome": None if verdict.on_topic else "off_topic"}
+
+    def route_after_topic(state: AgentState) -> str:
+        return "extract_image" if state.get("outcome") is None else "end"
 
     async def extract_image_node(state: AgentState, config: RunnableConfig) -> dict:
         configurable = _configurable(config)
@@ -237,8 +265,14 @@ def build_graph(
 
         tool_choice = force_reason and "submit_diagnosis" or "any"
         bound_model = model.bind_tools(TOOL_SCHEMAS, tool_choice=tool_choice)
+        diagnosis_prompt = load_diagnosis_prompt(
+            configurable.get("diagnosis_prompt_version")
+        )
+        expected_hash = configurable.get("diagnosis_prompt_hash")
+        if expected_hash is not None and diagnosis_prompt.sha256 != expected_hash:
+            raise RuntimeError("Conversation prompt file changed since creation.")
         prompt = render_prompt(
-            DIAGNOSIS_PROMPT,
+            diagnosis_prompt,
             {
                 "car": str(configurable.get("car_context", "Vehicle details unavailable.")),
                 "manual_status": str(
@@ -269,8 +303,8 @@ def build_graph(
                     logged = llm_logger(
                         node="agent",
                         model=settings.bedrock_agent_model_id,
-                        prompt_version=DIAGNOSIS_PROMPT.version,
-                        prompt_hash=DIAGNOSIS_PROMPT.sha256,
+                        prompt_version=diagnosis_prompt.version,
+                        prompt_hash=diagnosis_prompt.sha256,
                         input_tokens=int(usage.get("input_tokens", 0)),
                         output_tokens=int(usage.get("output_tokens", 0)),
                         latency_ms=max(0, int((time.monotonic() - started) * 1000)),
@@ -346,16 +380,6 @@ def build_graph(
                     tool_messages.append(
                         ToolMessage(content=content, tool_call_id=call_id)
                     )
-                elif name == "ask_user":
-                    raise ValueError(
-                        "ask_user is terminal and can only be used as the winning "
-                        "tool call for this response."
-                    )
-                elif name == "submit_diagnosis":
-                    raise ValueError(
-                        "submit_diagnosis is terminal and can only be used as the "
-                        "winning tool call for this response."
-                    )
                 else:
                     raise ValueError(f"Unknown tool name: {name}")
             except Exception as error:
@@ -380,9 +404,7 @@ def build_graph(
 
     async def finish_question(state: AgentState) -> dict:
         calls = _tool_calls(state)
-        winner = _terminal_call(calls)
-        if winner is None or winner.get("name") != "ask_user":
-            return {"outcome": "failed"}
+        winner = _required_tool_call(calls, "ask_user")
         try:
             request = AskUser.model_validate(winner.get("args") or {})
         except ValidationError as error:
@@ -415,9 +437,7 @@ def build_graph(
 
     async def validate(state: AgentState) -> dict:
         calls = _tool_calls(state)
-        winner = _terminal_call(calls)
-        if winner is None or winner.get("name") != "submit_diagnosis":
-            return {"outcome": "failed"}
+        winner = _required_tool_call(calls, "submit_diagnosis")
         try:
             result = DiagnosisResult.model_validate(winner.get("args") or {})
         except ValidationError as error:
@@ -452,11 +472,17 @@ def build_graph(
 
     async def citations(state: AgentState) -> dict:
         result = state["result"]
-        result, fabricated = verify_citations(result, state.get("sources", {}))
+        sources = state.get("sources", {})
+        fabricated_count = sum(source_id not in sources for source_id in result.sources)
+        result, fabricated = verify_citations(result, sources)
         reasons = list(state.get("review_reasons", []))
         if fabricated:
             reasons.append("fabricated_citation")
-        return {"result": result, "review_reasons": reasons}
+        return {
+            "result": result,
+            "review_reasons": reasons,
+            "fabricated_citation_count": fabricated_count,
+        }
 
     async def safety_filter(state: AgentState) -> dict:
         user_messages = state.get("user_messages")
@@ -548,6 +574,7 @@ def build_graph(
         return {"outcome": "failed"}
 
     workflow = StateGraph(AgentState)
+    workflow.add_node("topic_check", check_topic)
     workflow.add_node("extract_image", extract_image_node)
     workflow.add_node("agent", agent)
     workflow.add_node("tools", tools)
@@ -558,7 +585,11 @@ def build_graph(
     workflow.add_node("safety_judge", safety_judge_node)
     workflow.add_node("review_flags", review_flags)
     workflow.add_node("fail", fail)
-    workflow.add_edge(START, "extract_image")
+    workflow.add_edge(START, "topic_check")
+    workflow.add_conditional_edges(
+        "topic_check", route_after_topic,
+        {"extract_image": "extract_image", "end": END},
+    )
     workflow.add_edge("extract_image", "agent")
     workflow.add_conditional_edges(
         "agent",

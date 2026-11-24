@@ -1,7 +1,9 @@
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
+from typing import TypedDict
 from uuid import UUID, uuid4
 
 from botocore.exceptions import BotoCoreError, ClientError
@@ -14,7 +16,8 @@ from sqlalchemy.orm import joinedload
 from app.agent.graph import build_graph
 from app.agent.image import render_image_extraction
 from app.agent.judge import SAFE_FALLBACK_MESSAGE, SAFETY_JUDGE_PROMPT
-from app.agent.prompts import DIAGNOSIS_PROMPT
+from app.agent.prompts import load_diagnosis_prompt
+from app.agent.topic import OFF_TOPIC_MESSAGE, TOPIC_UNAVAILABLE_MESSAGE
 from app.core.config import get_settings
 from app.models.car import Car
 from app.models.conversation import Conversation
@@ -30,6 +33,7 @@ from app.schemas.conversations import (
 from app.schemas.diagnosis import DiagnosisResult
 from app.schemas.image import ImageExtraction
 from app.schemas.judge import JudgeVerdict
+from app.services.cars import get_car_or_404
 from app.services.documents import list_ready_documents
 from app.services.images import MAX_IMAGE_BYTES, process_image_bytes
 from app.services.llm_logging import log_llm_call
@@ -37,7 +41,13 @@ from app.services import storage
 
 logger = logging.getLogger(__name__)
 MAX_USER_TURNS = 6
-GRAPH_TIMEOUT_SECONDS = 180
+GRAPH_TIMEOUT_SECONDS = 55
+
+
+class TurnMetrics(TypedDict):
+    steps: int
+    retrieval_calls: int
+    fabricated_citation_count: int
 
 
 class DiagnosisFailedError(Exception):
@@ -50,14 +60,20 @@ def get_graph():
 
 
 async def create_conversation(
-    db: AsyncSession, user_id: UUID, car_id: UUID
+    db: AsyncSession,
+    user_id: UUID,
+    car_id: UUID,
+    *,
+    prompt_version: str | None = None,
 ) -> Conversation:
+    await get_car_or_404(db, user_id, car_id)
+    prompt = load_diagnosis_prompt(prompt_version)
     conversation = Conversation(
         user_id=user_id,
         car_id=car_id,
         status="active",
-        prompt_version=DIAGNOSIS_PROMPT.version,
-        prompt_hash=DIAGNOSIS_PROMPT.sha256,
+        prompt_version=prompt.version,
+        prompt_hash=prompt.sha256,
     )
     db.add(conversation)
     await db.commit()
@@ -295,12 +311,15 @@ async def _persist_successful_turn(
     await db.commit()
 
 
-async def submit_message(
+async def run_turn(
     db: AsyncSession,
     user_id: UUID,
     conversation_id: UUID,
     content: str,
     image_file: UploadFile | None = None,
+    *,
+    llm_logger: Callable[..., Awaitable[None] | None] | None = None,
+    turn_observer: Callable[[TurnMetrics], None] | None = None,
 ) -> dict:
     conversation = await _get_conversation_for_turn(db, user_id, conversation_id)
     if conversation.status != "active":
@@ -308,6 +327,9 @@ async def submit_message(
             status_code=status.HTTP_409_CONFLICT,
             detail="Conversation is not active.",
         )
+    prompt = load_diagnosis_prompt(conversation.prompt_version)
+    if prompt.sha256 != conversation.prompt_hash:
+        raise RuntimeError("Conversation prompt file changed since creation.")
 
     user_turns = await _count_user_turns(db, user_id, conversation_id)
     if user_turns >= MAX_USER_TURNS:
@@ -369,7 +391,9 @@ async def submit_message(
             "car_id": str(conversation.car_id),
             "user_id": str(user_id),
             "conversation_id": str(conversation.id),
-            "llm_logger": log_llm_call,
+            "llm_logger": llm_logger if llm_logger is not None else log_llm_call,
+            "diagnosis_prompt_version": prompt.version,
+            "diagnosis_prompt_hash": prompt.sha256,
             "car_context": _car_context(conversation.car),
             "manual_status": _manual_context(ready_documents),
             "manual_ready": bool(ready_documents),
@@ -414,7 +438,25 @@ async def submit_message(
                 config=graph_config,
             )
 
+        if turn_observer is not None:
+            turn_observer(
+                {
+                    "steps": output.get("steps", 0),
+                    "retrieval_calls": output.get("retrieval_calls", 0),
+                    "fabricated_citation_count": output.get("fabricated_citation_count", 0),
+                }
+            )
         outcome = output.get("outcome")
+        if outcome == "off_topic":
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=OFF_TOPIC_MESSAGE,
+            )
+        if outcome == "topic_unavailable":
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=TOPIC_UNAVAILABLE_MESSAGE,
+            )
         if outcome == "failed":
             raise DiagnosisFailedError
         image_extraction = output.get("image_extraction")

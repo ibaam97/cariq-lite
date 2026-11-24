@@ -1,5 +1,5 @@
 variable "region" {
-  description = "AWS region for all resources. Must support Bedrock KB + S3 Vectors + chosen Claude models."
+  description = "AWS region for all resources. Must support Bedrock KB, S3 Vectors, and configured model profiles."
   type        = string
   default     = "eu-west-1"
 }
@@ -51,11 +51,44 @@ variable "chunk_overlap_pct" {
 }
 
 variable "agent_model_id" {
-  description = "Inference profile id for the agent + vision model (e.g. eu.anthropic.claude-...). Copy from the Bedrock console."
+  description = "Inference profile id for the diagnosis agent. Copy from the Bedrock console."
   type        = string
 }
 
 variable "judge_model_id" {
-  description = "Inference profile id for the safety judge (different tier from the agent)."
+  description = "Inference profile id for the safety judge."
   type        = string
+}
+
+variable "image_model_id" {
+  description = "Inference profile id for image extraction."
+  type        = string
+}
+
+variable "topic_model_id" {
+  description = "Inference profile id for the text-only topic checker."
+  type        = string
+}
+
+variable "instance_type" {
+  description = "EC2 instance type for the PostgreSQL host."
+  type        = string
+  default     = "t3.small"
+}
+
+variable "github_repository" {
+  description = "GitHub owner/repo allowed to deploy via OIDC, e.g. octocat/cariq-lite. Null skips the CI role."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.github_repository == null || can(regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", var.github_repository))
+    error_message = "github_repository must look like owner/repo."
+  }
+}
+
+variable "create_github_oidc_provider" {
+  description = "Create the account-wide GitHub OIDC provider. Set false if the account already has one."
+  type        = bool
+  default     = true
 }

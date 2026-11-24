@@ -7,16 +7,23 @@ from langchain_core.messages import AIMessage, HumanMessage
 from PIL import Image
 
 from app.agent.judge import SAFE_FALLBACK_MESSAGE, SAFETY_JUDGE_PROMPT
+from app.agent.topic import OFF_TOPIC_MESSAGE, TOPIC_UNAVAILABLE_MESSAGE
+from app.core.config import get_settings
 from app.core.db import get_db
+from app.core.security import decode_token
 from app.main import app
 from app.schemas.diagnosis import DiagnosisResult
 from app.schemas.image import ImageExtraction
 from app.services import conversations as conversation_service
 
 
+def test_graph_timeout_stays_below_cloudfront_origin_timeout():
+    assert conversation_service.GRAPH_TIMEOUT_SECONDS == 55
+
+
 async def register(client, email: str) -> str:
     response = await client.post(
-        "/auth/register",
+        "/api/auth/register",
         json={"email": email, "password": "correct-horse"},
     )
     assert response.status_code == 201
@@ -25,7 +32,7 @@ async def register(client, email: str) -> str:
 
 async def create_car(client, token: str) -> str:
     response = await client.post(
-        "/cars",
+        "/api/cars",
         headers={"Authorization": f"Bearer {token}"},
         json={"make": "Volvo", "model": "V60", "year": 2022, "mileage": 25000},
     )
@@ -35,7 +42,7 @@ async def create_car(client, token: str) -> str:
 
 async def create_conversation(client, token: str, car_id: str) -> str:
     response = await client.post(
-        f"/cars/{car_id}/conversations",
+        f"/api/cars/{car_id}/conversations",
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 201
@@ -95,6 +102,53 @@ def result_output():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("outcome", "status_code", "detail"),
+    [
+        ("off_topic", 422, OFF_TOPIC_MESSAGE),
+        ("topic_unavailable", 503, TOPIC_UNAVAILABLE_MESSAGE),
+    ],
+)
+async def test_topic_rejection_keeps_turn_and_image_slots_available(
+    client, monkeypatch, outcome, status_code, detail
+):
+    token = await register(client, "topic-gate@example.com")
+    car_id = await create_car(client, token)
+    conversation_id = await create_conversation(client, token, car_id)
+    graph = ScriptedGraph([{"outcome": outcome}, question_output()])
+    monkeypatch.setattr(conversation_service, "get_graph", lambda: graph)
+    puts, deletes = [], []
+    monkeypatch.setattr(
+        conversation_service.storage, "put_object", lambda *args: puts.append(args)
+    )
+    monkeypatch.setattr(
+        conversation_service.storage, "delete_object", lambda *args: deletes.append(args)
+    )
+    headers = {"Authorization": f"Bearer {token}"}
+    path = f"/api/conversations/{conversation_id}"
+
+    response = await client.post(
+        f"{path}/messages", headers=headers,
+        data={"content": "Write a poem."},
+        files={"image": ("photo.jpg", make_jpeg(), "image/jpeg")},
+    )
+    assert response.status_code == status_code
+    assert response.json()["detail"] == detail
+    assert deletes == [(puts[0][0], puts[0][1])]
+    fetched = await client.get(path, headers=headers)
+    assert fetched.json()["status"] == "active"
+    assert fetched.json()["messages"] == []
+
+    accepted = await client.post(
+        f"{path}/messages", headers=headers, data={"content": "A warning appeared."}
+    )
+    assert accepted.status_code == 200
+    assert graph.inputs[1][0]["user_messages"] == ["A warning appeared."]
+    assert graph.inputs[1][0]["force_submit"] is False
+    assert graph.inputs[1][1]["configurable"]["prior_image_context"] == []
+
+
+@pytest.mark.asyncio
 async def test_other_user_gets_404_for_conversation_read_and_message(client):
     owner_token = await register(client, "conversation-owner@example.com")
     other_token = await register(client, "conversation-other@example.com")
@@ -102,11 +156,11 @@ async def test_other_user_gets_404_for_conversation_read_and_message(client):
     conversation_id = await create_conversation(client, owner_token, car_id)
 
     read = await client.get(
-        f"/conversations/{conversation_id}",
+        f"/api/conversations/{conversation_id}",
         headers={"Authorization": f"Bearer {other_token}"},
     )
     send = await client.post(
-        f"/conversations/{conversation_id}/messages",
+        f"/api/conversations/{conversation_id}/messages",
         headers={"Authorization": f"Bearer {other_token}"},
         data={"content": "What does this warning mean?"},
     )
@@ -122,7 +176,7 @@ async def test_other_user_cannot_create_conversation_for_car(client):
     car_id = await create_car(client, owner_token)
 
     response = await client.post(
-        f"/cars/{car_id}/conversations",
+        f"/api/cars/{car_id}/conversations",
         headers={"Authorization": f"Bearer {other_token}"},
     )
 
@@ -139,17 +193,17 @@ async def test_question_and_result_turns_persist_user_owned_history(client, monk
     headers = {"Authorization": f"Bearer {token}"}
 
     question = await client.post(
-        f"/conversations/{conversation_id}/messages",
+        f"/api/conversations/{conversation_id}/messages",
         headers=headers,
         data={"content": "A warning appeared."},
     )
     result = await client.post(
-        f"/conversations/{conversation_id}/messages",
+        f"/api/conversations/{conversation_id}/messages",
         headers=headers,
         data={"content": "It appears when I start the car."},
     )
     fetched = await client.get(
-        f"/conversations/{conversation_id}", headers=headers
+        f"/api/conversations/{conversation_id}", headers=headers
     )
 
     assert question.status_code == 200
@@ -193,12 +247,12 @@ async def test_failed_graph_turn_does_not_persist_messages(client, monkeypatch):
     headers = {"Authorization": f"Bearer {token}"}
 
     response = await client.post(
-        f"/conversations/{conversation_id}/messages",
+        f"/api/conversations/{conversation_id}/messages",
         headers=headers,
         data={"content": "The check-engine light is on."},
     )
     fetched = await client.get(
-        f"/conversations/{conversation_id}", headers=headers
+        f"/api/conversations/{conversation_id}", headers=headers
     )
 
     assert response.status_code == 422
@@ -222,7 +276,7 @@ async def test_sixth_user_turn_forces_terminal_diagnosis(client, monkeypatch):
 
     for index in range(1, 7):
         response = await client.post(
-            f"/conversations/{conversation_id}/messages",
+            f"/api/conversations/{conversation_id}/messages",
             headers=headers,
             data={"content": f"Answer {index}."},
         )
@@ -268,7 +322,7 @@ async def test_invalid_image_is_rejected_before_storage_or_graph(client, monkeyp
     headers = {"Authorization": f"Bearer {token}"}
 
     response = await client.post(
-        f"/conversations/{conversation_id}/messages",
+        f"/api/conversations/{conversation_id}/messages",
         headers=headers,
         data={"content": "What is in this image?"},
         files={"image": ("manual.jpg", b"%PDF-1.7 not a JPEG", "image/jpeg")},
@@ -291,7 +345,7 @@ async def test_oversized_image_returns_413_without_storage(client, monkeypatch):
     )
 
     response = await client.post(
-        f"/conversations/{conversation_id}/messages",
+        f"/api/conversations/{conversation_id}/messages",
         headers={"Authorization": f"Bearer {token}"},
         data={"content": "Can you identify this?"},
         files={"image": ("large.jpg", b"\xff\xd8\xff" + b"x" * (6 * 1024 * 1024), "image/jpeg")},
@@ -330,13 +384,13 @@ async def test_image_is_normalized_stored_and_extraction_is_persisted(client, mo
     original = make_jpeg((4000, 2000), exif=exif)
 
     response = await client.post(
-        f"/conversations/{conversation_id}/messages",
+        f"/api/conversations/{conversation_id}/messages",
         headers={"Authorization": f"Bearer {token}"},
         data={"content": "What does this warning mean?"},
         files={"image": ("dashboard.jpg", original, "application/octet-stream")},
     )
     fetched = await client.get(
-        f"/conversations/{conversation_id}",
+        f"/api/conversations/{conversation_id}",
         headers={"Authorization": f"Bearer {token}"},
     )
 
@@ -382,7 +436,7 @@ async def test_fourth_image_in_conversation_returns_409(client, monkeypatch):
 
     for index in range(4):
         response = await client.post(
-            f"/conversations/{conversation_id}/messages",
+            f"/api/conversations/{conversation_id}/messages",
             headers=headers,
             data={"content": f"Photo {index + 1}"},
             files={"image": ("photo.jpg", make_jpeg(), "image/jpeg")},
@@ -415,13 +469,13 @@ async def test_prior_image_extraction_is_reused_without_downloading_image(client
     headers = {"Authorization": f"Bearer {token}"}
 
     first = await client.post(
-        f"/conversations/{conversation_id}/messages",
+        f"/api/conversations/{conversation_id}/messages",
         headers=headers,
         data={"content": "Please inspect this warning."},
         files={"image": ("photo.jpg", make_jpeg(), "image/jpeg")},
     )
     second = await client.post(
-        f"/conversations/{conversation_id}/messages",
+        f"/api/conversations/{conversation_id}/messages",
         headers=headers,
         data={"content": "It happens at startup."},
     )
@@ -463,11 +517,11 @@ async def test_review_data_persists_and_blocked_diagnosis_is_withheld(
     headers = {"Authorization": f"Bearer {token}"}
 
     response = await client.post(
-        f"/conversations/{conversation_id}/messages",
+        f"/api/conversations/{conversation_id}/messages",
         headers=headers,
         data={"content": "The ABS warning appeared."},
     )
-    fetched = await client.get(f"/conversations/{conversation_id}", headers=headers)
+    fetched = await client.get(f"/api/conversations/{conversation_id}", headers=headers)
 
     assert response.status_code == 200
     assert fetched.status_code == 200
@@ -529,12 +583,12 @@ async def test_failed_image_turn_removes_unreferenced_s3_object(
     headers = {"Authorization": f"Bearer {token}"}
 
     response = await client.post(
-        f"/conversations/{conversation_id}/messages",
+        f"/api/conversations/{conversation_id}/messages",
         headers=headers,
         data={"content": "Inspect this warning."},
         files={"image": ("photo.jpg", make_jpeg(), "image/jpeg")},
     )
-    fetched = await client.get(f"/conversations/{conversation_id}", headers=headers)
+    fetched = await client.get(f"/api/conversations/{conversation_id}", headers=headers)
 
     assert response.status_code == expected_status
     assert len(uploaded) == 1
@@ -558,7 +612,7 @@ async def test_image_storage_failure_is_generic_and_does_not_invoke_graph(client
 
     monkeypatch.setattr(conversation_service.storage, "put_object", fail_upload)
     response = await client.post(
-        f"/conversations/{conversation_id}/messages",
+        f"/api/conversations/{conversation_id}/messages",
         headers={"Authorization": f"Bearer {token}"},
         data={"content": "Inspect this warning."},
         files={"image": ("photo.jpg", make_jpeg(), "image/jpeg")},
@@ -566,3 +620,77 @@ async def test_image_storage_failure_is_generic_and_does_not_invoke_graph(client
     assert response.status_code == 502
     assert response.json() == {"detail": "Image storage is unavailable."}
     assert graph.inputs == []
+
+
+@pytest.mark.asyncio
+async def test_prompt_override_and_collector_follow_the_same_service_path(
+    client, monkeypatch, tmp_path
+):
+    from app.agent import prompts
+
+    template = prompts.DIAGNOSIS_PROMPT.template + "\nTest-only version marker.\n"
+    prompt_file = tmp_path / "diagnosis_v99.md"
+    prompt_file.write_text(template, encoding="utf-8")
+    monkeypatch.setattr(prompts, "PROMPT_ROOT", tmp_path)
+    token = await register(client, "eval-prompt@example.com")
+    car_id = UUID(await create_car(client, token))
+    user_id = decode_token(token)
+    graph = ScriptedGraph([{**question_output(), "steps": 2, "retrieval_calls": 1}])
+    monkeypatch.setattr(conversation_service, "get_graph", lambda: graph)
+    collector = lambda **_values: None
+    observed_turns = []
+
+    async for db in app.dependency_overrides[get_db]():
+        conversation = await conversation_service.create_conversation(
+            db, user_id, car_id, prompt_version="v99"
+        )
+        prompt = prompts.load_diagnosis_prompt("v99")
+        assert conversation.prompt_version == prompt.version
+        assert conversation.prompt_hash == prompt.sha256
+
+        result = await conversation_service.run_turn(
+            db, user_id, conversation.id, "A warning appeared.",
+            llm_logger=collector, turn_observer=observed_turns.append,
+        )
+        assert result["type"] == "question"
+        config = graph.inputs[0][1]["configurable"]
+        assert config["diagnosis_prompt_version"] == "v99"
+        assert config["diagnosis_prompt_hash"] == prompt.sha256
+        assert config["llm_logger"] is collector
+        assert observed_turns == [
+            {"steps": 2, "retrieval_calls": 1, "fabricated_citation_count": 0}
+        ]
+
+        prompt_file.write_text(template + "changed\n", encoding="utf-8")
+        with pytest.raises(RuntimeError, match="prompt.*changed"):
+            await conversation_service.run_turn(
+                db, user_id, conversation.id, "A follow-up."
+            )
+        assert len(graph.inputs) == 1
+
+
+@pytest.mark.asyncio
+async def test_default_prompt_is_selected_at_creation_and_pinned_for_later_turns(
+    client, monkeypatch, tmp_path
+):
+    from app.agent import prompts
+
+    template = prompts.DIAGNOSIS_PROMPT.template + "\nTest-only version marker.\n"
+    (tmp_path / "diagnosis_v99.md").write_text(template, encoding="utf-8")
+    monkeypatch.setattr(prompts, "PROMPT_ROOT", tmp_path)
+    monkeypatch.setattr(get_settings(), "diagnosis_prompt_version", "v99")
+    token = await register(client, "configured-prompt@example.com")
+    car_id = UUID(await create_car(client, token))
+    user_id = decode_token(token)
+    graph = ScriptedGraph([question_output()])
+    monkeypatch.setattr(conversation_service, "get_graph", lambda: graph)
+
+    async for db in app.dependency_overrides[get_db]():
+        conversation = await conversation_service.create_conversation(db, user_id, car_id)
+        assert conversation.prompt_version == "v99"
+        expected_hash = conversation.prompt_hash
+        monkeypatch.setattr(get_settings(), "diagnosis_prompt_version", "v1")
+        await conversation_service.run_turn(db, user_id, conversation.id, "A warning appeared.")
+        config = graph.inputs[0][1]["configurable"]
+        assert config["diagnosis_prompt_version"] == "v99"
+        assert config["diagnosis_prompt_hash"] == expected_hash

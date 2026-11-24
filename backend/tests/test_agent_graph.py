@@ -1,4 +1,5 @@
 from uuid import uuid4
+from unittest.mock import AsyncMock
 
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
@@ -7,6 +8,7 @@ from app.agent.graph import build_graph as _build_graph
 from app.agent.retrieval import SourceChunk
 from app.schemas.image import ImageExtraction, WarningLight
 from app.schemas.judge import JudgeVerdict
+from app.schemas.topic import TopicVerdict
 
 
 def diagnosis_args(*, sources=None, missing_info=None, confidence=55):
@@ -66,13 +68,88 @@ async def passing_judge(**_):
     )
 
 
-def build_graph(model_factory, retriever, safety_judge=passing_judge, **kwargs):
+async def passing_topic_checker(**_):
+    return TopicVerdict(on_topic=True)
+
+
+def build_graph(
+    model_factory, retriever, safety_judge=passing_judge,
+    topic_checker=passing_topic_checker, **kwargs
+):
     return _build_graph(
         model_factory,
         retriever,
         safety_judge=safety_judge,
+        topic_checker=topic_checker,
         **kwargs,
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("verdict", "outcome"),
+    [(TopicVerdict(on_topic=False), "off_topic"), (None, "topic_unavailable")],
+)
+async def test_topic_gate_stops_all_downstream_calls(verdict, outcome):
+    checker = AsyncMock(return_value=verdict)
+    extractor = AsyncMock()
+    retriever = AsyncMock()
+    judge = AsyncMock()
+    model = ScriptedChatModel([])
+    history = [
+        HumanMessage(content="A warning appeared."),
+        AIMessage(content="Does it happen at startup?"),
+        HumanMessage(content="yes"),
+    ]
+    graph = build_graph(
+        model_factory(model), retriever, safety_judge=judge,
+        topic_checker=checker, image_extractor=extractor,
+    )
+
+    result = await graph.ainvoke(
+        {"messages": history, "image_bytes": b"processed image"},
+        config=base_config(),
+    )
+
+    assert result["outcome"] == outcome
+    assert checker.await_args.kwargs["messages"] == history
+    assert checker.await_args.kwargs["image_attached"] is True
+    extractor.assert_not_awaited()
+    retriever.assert_not_awaited()
+    judge.assert_not_awaited()
+    assert model.tool_choices == []
+
+
+@pytest.mark.asyncio
+async def test_on_topic_message_runs_gate_before_vision_and_diagnosis():
+    events = []
+
+    async def topic_checker(**_kwargs):
+        events.append("topic")
+        return TopicVerdict(on_topic=True)
+
+    async def extractor(*_args, **_kwargs):
+        events.append("image")
+        return None
+
+    class OrderedModel(ScriptedChatModel):
+        async def ainvoke(self, messages):
+            events.append("agent")
+            return await super().ainvoke(messages)
+
+    model = OrderedModel([AIMessage(content="", tool_calls=[submit_call()])])
+    graph = build_graph(
+        model_factory(model), empty_retriever,
+        topic_checker=topic_checker, image_extractor=extractor,
+    )
+    result = await graph.ainvoke(
+        {"messages": [HumanMessage(content="What is this warning?")],
+         "image_bytes": b"processed image"},
+        config=base_config(),
+    )
+
+    assert events == ["topic", "image", "agent"]
+    assert result["outcome"] == "result"
 
 
 def search_call(call_id="search-1", args=None):
@@ -602,7 +679,7 @@ async def test_citation_check_strips_fabricated_source_and_restores_invariant():
                 content="",
                 tool_calls=[
                     submit_call(
-                        args=diagnosis_args(sources=["S9"], missing_info=[])
+                        args=diagnosis_args(sources=["S9", "S10"], missing_info=[])
                     )
                 ],
             )
@@ -623,6 +700,7 @@ async def test_citation_check_strips_fabricated_source_and_restores_invariant():
     assert result["result"].confidence <= 60
     assert result["result"].missing_info
     assert "fabricated_citation" in result["review_reasons"]
+    assert result["fabricated_citation_count"] == 2
 
 
 @pytest.mark.asyncio

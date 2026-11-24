@@ -1,0 +1,73 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "InvokeConfiguredInferenceProfiles",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModel",
+      "Resource": [
+        "arn:aws:bedrock:<REGION>:<ACCOUNT_ID>:inference-profile/<AGENT_MODEL_PROFILE_ID>",
+        "arn:aws:bedrock:<REGION>:<ACCOUNT_ID>:inference-profile/<JUDGE_MODEL_PROFILE_ID>",
+        "arn:aws:bedrock:<REGION>:<ACCOUNT_ID>:inference-profile/<IMAGE_MODEL_PROFILE_ID>",
+        "arn:aws:bedrock:<REGION>:<ACCOUNT_ID>:inference-profile/<TOPIC_MODEL_PROFILE_ID>"
+      ]
+    },
+    {
+      "Sid": "InvokeGeoRoutedFoundationModels",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModel",
+      "Resource": [
+        "arn:aws:bedrock:*::foundation-model/<AGENT_BASE_MODEL_ID>",
+        "arn:aws:bedrock:*::foundation-model/<JUDGE_BASE_MODEL_ID>",
+        "arn:aws:bedrock:*::foundation-model/<IMAGE_BASE_MODEL_ID>",
+        "arn:aws:bedrock:*::foundation-model/<TOPIC_BASE_MODEL_ID>"
+      ]
+    },
+    {
+      "Sid": "UseConfiguredKnowledgeBase",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:Retrieve",
+        "bedrock:StartIngestionJob",
+        "bedrock:GetIngestionJob",
+        "bedrock:GetKnowledgeBaseDocuments"
+      ],
+      "Resource": "arn:aws:bedrock:<REGION>:<ACCOUNT_ID>:knowledge-base/<KB_ID>"
+    },
+    {
+      "Sid": "ManageManualAndImageObjects",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::<UPLOADS_BUCKET>/manuals/*",
+        "arn:aws:s3:::<UPLOADS_BUCKET>/images/*"
+      ]
+    },
+    {
+      "Sid": "ReadAppSecret",
+      "Effect": "Allow",
+      "Action": "secretsmanager:GetSecretValue",
+      "Resource": "arn:aws:secretsmanager:<REGION>:<ACCOUNT_ID>:secret:<SECRET_NAME>-*"
+    },
+    {
+      "Sid": "WriteAppLogStreams",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "logs:DescribeLogStreams"
+      ],
+      "Resource": "arn:aws:logs:<REGION>:<ACCOUNT_ID>:log-group:<LOG_GROUP>:log-stream:*"
+    },
+    {
+      "Sid": "ReadDeploymentRelease",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::<UPLOADS_BUCKET>/deploy/*"
+    }
+  ]
+}

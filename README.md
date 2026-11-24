@@ -12,7 +12,7 @@ docker compose up --build
 
 The API applies Alembic migrations during startup and listens on
 `http://localhost:8000`; the local Compose override publishes PostgreSQL on
-port 5432. Check `GET /health` for the API health response.
+port 5432. Check `GET /api/health` for the API and database health response.
 
 For document uploads, configure the development `AWS_PROFILE`, `AWS_REGION`,
 `S3_UPLOADS_BUCKET`, `KB_ID`, and `KB_DATA_SOURCE_ID` values in `.env`.
@@ -20,6 +20,22 @@ Compose mounts `~/.aws` read-only for profile credentials; never put AWS
 access keys in `.env`. The bucket, Knowledge Base, and data source must first
 be created using the Stage 2 steps in
 [.github/copilot-instructions.md](./.github/copilot-instructions.md).
+
+A car can have up to three pending or ready documents. Failed uploads remain
+visible for troubleshooting but do not count toward this limit, so uploads can
+be retried after fixing AWS configuration.
+
+Each chat message first passes a text-only topic check using
+`BEDROCK_TOPIC_MODEL_ID` (defaults to `BEDROCK_JUDGE_MODEL_ID`).
+It accepts car faults, warning lights, owner-manual questions, and relevant
+follow-up replies using recent chat context. Clearly off-topic messages receive
+a fixed redirect (422); an unavailable classifier returns a retryable 503.
+Neither consumes a conversation turn or runs vision, retrieval, or diagnosis.
+Each attempt is logged under `topic_check` with its versioned prompt identity.
+The image extractor can use a separate `BEDROCK_IMAGE_MODEL_ID`; without it,
+image extraction uses `BEDROCK_AGENT_MODEL_ID`.
+The image extractor can use a separate `BEDROCK_IMAGE_MODEL_ID`; without it,
+image extraction uses `BEDROCK_AGENT_MODEL_ID`.
 
 ## Backend tests
 
@@ -33,7 +49,141 @@ After the development Knowledge Base is set up, run
 from the project root. Manual ingestion and isolation results belong in
 [docs/stage2_notes.md](./docs/stage2_notes.md).
 
+## Evaluation
+
+The evaluation runner makes **real, potentially billable Bedrock calls**. It is
+never run by pytest or CI. The current live baseline and comparison status are
+in [evals/RESULTS.md](./evals/RESULTS.md); there are no live metrics yet.
+
+From the repository root, select the existing backend uv project and inspect
+the cases without making AWS calls:
+
+```bash
+export UV_PROJECT=backend
+uv run python -m evals.run --suite all --prompt v1 --list
+uv run python -m pytest -q -c backend/pyproject.toml evals/tests
+```
+
+Configure `.env` for a **development** database, AWS profile/region, uploads
+bucket, KB, data source, and enabled agent and judge model profiles. When the
+runner runs on the host, `DATABASE_URL` must use the host-accessible database
+address, not Compose's `db` hostname. Apply the existing migrations first.
+
+Create a dedicated evaluation account and two matching cars, uploading a real
+text-based owner manual through the existing document service:
+
+```bash
+uv run python -m evals.setup_fixtures \
+  --manual /path/to/owner-manual.pdf --make "Example" --model "Model" --year 2020
+```
+
+Alternatively, to reuse an already-ingested manual **without changing its
+ownership or metadata**, provide its owner's user ID and the existing car ID:
+
+```bash
+uv run python -m evals.setup_fixtures \
+  --reuse-user-id <user-uuid> --manual-car-id <car-uuid>
+```
+
+Setup is idempotent and polls ingestion for up to 600 seconds. Re-run it if the
+manual is still pending; use `--document-id` when the existing car has several
+documents. The local `evals/fixtures.json` contains IDs only and is gitignored.
+Each graph case creates a new persistent conversation, and photo cases upload
+processed images to the development S3 bucket.
+
+Before a full run, inspect the **actual** manual and fill the empty page lists
+in [diagnosis.jsonl](./evals/cases/diagnosis.jsonl) for `normal-engine-light`
+and `notinmanual-stereo`. Put consented test photos in `evals/images/` as
+`dashboard.jpg`, `tyre.jpg`, `irrelevant.jpg`, and `blurry.jpg`; set
+`image_warning_names_any_of` to the actual dashboard light. Images are ignored
+by Git by default. If the KB does not return page metadata, page-hit accuracy
+cannot be measured and the affected cases need a documented ground-truth
+alternative; do not invent page numbers.
+
+The runner prints the selected case count and asks for `y`; `--yes` explicitly
+skips the confirmation. Filters limit cost:
+
+```bash
+uv run python -m evals.run --suite diagnosis --prompt v1 --group safety --max-cases 1
+uv run python -m evals.run --suite all --prompt v1
+# Only after examining v1 failures and creating an evidence-driven v2:
+uv run python -m evals.run --suite all --prompt v2
+```
+
+Use `--case <id>` for one case. JSON and Markdown summaries are written under
+`evals/runs/`; incomplete runs have `"complete": false`. Review outputs for
+private information before committing them. Blocked diagnosis text and manual
+excerpts are not written to run files.
+
+Token-based cost estimates are unavailable unless `--pricing-file` supplies
+current rates for every model used. The file is JSON with integer minor units
+per million tokens; the following values are **illustrative only**, not AWS
+prices:
+
+```json
+{"currency":"USD","models":{"<exact-model-id>":{"input_minor_per_million":123,"output_minor_per_million":456}}}
+```
+
+Replace the model IDs and rates with the prices for your region and date.
+Reported money is rounded to integer minor units; short calls may round to zero.
+No live costs or prompt-quality claims should be inferred from offline tests.
+
+`DIAGNOSIS_PROMPT_VERSION` defaults to `v1`; each conversation pins the
+selected template's version and SHA-256. A changed template is rejected on
+later turns rather than silently changing the conversation's prompt.
+
 ## Infrastructure
 
-See [infra/README.md](./infra/README.md). Terraform files are authored by stage
-and reviewed with `terraform plan`; do not apply before the final deploy stage.
+See [infra/README.md](./infra/README.md). For the Stage 7 console deployment,
+follow [docs/deploy_console.md](./docs/deploy_console.md) and record results in
+[docs/stage7_notes.md](./docs/stage7_notes.md). The dev-console demo path
+deploys a source tarball through SSM; the server has no Git credentials or SSH
+access.
+
+The separate Terraform track runs the API as an ECS Fargate service using
+immutable images in ECR, behind an ALB. PostgreSQL remains on an SSM-managed EC2
+host. See [infra/README.md](./infra/README.md) for its setup and
+[`deploy/release-ecs.sh`](./deploy/release-ecs.sh) for API image releases.
+Once that stack exists, [the deploy workflow](./.github/workflows/deploy.yml)
+tests and deploys every merge to `master` through a GitHub OIDC role; see
+"Continuous deployment" in [infra/README.md](./infra/README.md).
+
+## Deploy outline
+
+1. Create the development secret, seven-day log group, EC2 role, security group,
+   instance, private frontend bucket, and CloudFront distribution by following
+   [the console checklist](./docs/deploy_console.md).
+2. Create `/opt/cariq/app.config` on the instance through Session Manager.
+3. Commit the release and run `deploy/release.sh` from the laptop. It archives
+   `HEAD`, uploads to the uploads bucket's `deploy/` prefix, and runs the
+   updater through SSM. The updater renders `.env.prod` from Secrets Manager,
+   starts Docker Compose, and waits for `/api/health`.
+4. Run `deploy/frontend.sh` to build, publish the frontend, and invalidate
+   `/index.html`.
+5. Verify the CloudFront URL and complete the checks in
+   [docs/stage7_notes.md](./docs/stage7_notes.md).
+
+The Terraform stage 7 stack is separate and is not applied as part of this
+console deployment. It includes a billed Application Load Balancer and Fargate
+tasks after the first image is deployed; the ALB is billed once the stack is
+created, even while the ECS service has zero tasks. Never apply it without
+explicit approval.
+
+## Cost estimate and cleanup
+
+The app uses one Secrets Manager secret, approximately **$0.40/month** before
+API request charges. EC2, EBS, CloudFront, S3, Bedrock, and CloudWatch usage are
+additional and region/traffic dependent. The Terraform ECS track also incurs
+Application Load Balancer charges once created and Fargate charges after the
+API service is started; set a monthly AWS Budget before using it. The
+application log group retains logs for seven days. No fixed total is claimed
+because model use and traffic have not been measured.
+
+For the console path, stop/terminate the `dev-cariq-lite-api` instance and
+delete its `dev-` security group, role/inline policy, secret, log group,
+CloudFront distribution, frontend bucket, and development uploads/Knowledge
+Base resources after the demo. Empty buckets and disable/delete CloudFront
+before removing its origins. For the optional Terraform stack, use
+`terraform destroy -var-file=terraform.tfvars`; its buckets use
+`force_destroy = true`. Keep Terraform unapplied until that separate path is
+approved.

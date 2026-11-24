@@ -13,6 +13,9 @@ services:
       KB_DATA_SOURCE_ID: ${KB_DATA_SOURCE_ID:-}
       BEDROCK_AGENT_MODEL_ID: ${BEDROCK_AGENT_MODEL_ID:-}
       BEDROCK_JUDGE_MODEL_ID: ${BEDROCK_JUDGE_MODEL_ID:-}
+      BEDROCK_IMAGE_MODEL_ID: ${BEDROCK_IMAGE_MODEL_ID:-}
+      BEDROCK_TOPIC_MODEL_ID: ${BEDROCK_TOPIC_MODEL_ID:-}
+      DIAGNOSIS_PROMPT_VERSION: ${DIAGNOSIS_PROMPT_VERSION:-v1}
       RETRIEVAL_MIN_SCORE: ${RETRIEVAL_MIN_SCORE:-0.4}
     volumes:
       - ${HOME}/.aws:/root/.aws:ro
@@ -21,7 +24,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: sh -c "uv run alembic upgrade head && uv run uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
   db:
     image: postgres:16

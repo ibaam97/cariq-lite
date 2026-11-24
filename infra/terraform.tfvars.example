@@ -7,3 +7,9 @@ chunk_max_tokens   = 400
 chunk_overlap_pct  = 20
 agent_model_id     = "eu.anthropic.claude-<sonnet-model-id>"
 judge_model_id     = "eu.anthropic.claude-<haiku-model-id>"
+image_model_id     = "eu.anthropic.claude-<haiku-model-id>"
+topic_model_id     = "eu.anthropic.claude-<haiku-model-id>"
+
+# Optional: GitHub Actions deploy role (see .github/workflows/deploy.yml).
+# github_repository           = "<owner>/<repo>"
+# create_github_oidc_provider = true

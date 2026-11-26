@@ -13,6 +13,7 @@ export type QuestionTurn = components['schemas']['QuestionResponse']
 export type DiagnosisTurn = components['schemas']['DiagnosisTurnResponse']
 export type BlockedTurn = components['schemas']['BlockedTurnResponse']
 export type TurnResponse = QuestionTurn | DiagnosisTurn | BlockedTurn
+export type ErrorCode = components['schemas']['ErrorCode']
 
 const TOKEN_KEY = 'cariq_access_token'
 let memoryToken: string | null = null
@@ -21,16 +22,20 @@ export class ApiError extends Error {
   public readonly status: number
   public readonly detail: string
   public readonly retryable: boolean
+  /** Stable server error code; null for validation errors and non-API failures. */
+  public readonly code: ErrorCode | null
 
   constructor(
     status: number,
     detail: string,
     retryable: boolean,
+    code: ErrorCode | null = null,
   ) {
     super(detail)
     this.status = status
     this.detail = detail
     this.retryable = retryable
+    this.code = code
     this.name = 'ApiError'
   }
 }
@@ -115,12 +120,13 @@ export async function apiRequest<T>(
     }
     const errorPayload =
       typeof payload === 'object' && payload !== null
-        ? (payload as { detail?: unknown; retryable?: unknown })
+        ? (payload as { detail?: unknown; retryable?: unknown; code?: unknown })
         : {}
     throw new ApiError(
       response.status,
       errorDetail(errorPayload.detail, response.statusText || 'Request failed'),
       errorPayload.retryable === true,
+      typeof errorPayload.code === 'string' ? (errorPayload.code as ErrorCode) : null,
     )
   }
 

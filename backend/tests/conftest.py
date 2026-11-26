@@ -9,6 +9,9 @@ os.environ.setdefault("AWS_REGION", "eu-west-1")
 os.environ.setdefault("S3_UPLOADS_BUCKET", "test-cariq-uploads")
 os.environ.setdefault("KB_ID", "test-kb-id")
 os.environ.setdefault("KB_DATA_SOURCE_ID", "test-data-source")
+# Tests must never send traces to LangSmith, even if the developer's shell enables it.
+os.environ["LANGSMITH_TRACING"] = "false"
+os.environ["LANGCHAIN_TRACING_V2"] = "false"
 
 import pytest
 from httpx import ASGITransport, AsyncClient

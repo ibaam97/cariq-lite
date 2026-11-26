@@ -190,7 +190,7 @@ resource "aws_ecs_task_definition" "api" {
         hostPort      = 8000
         protocol      = "tcp"
       }]
-      environment = [
+      environment = concat([
         { name = "AWS_REGION", value = var.region },
         { name = "S3_UPLOADS_BUCKET", value = aws_s3_bucket.uploads.bucket },
         { name = "KB_ID", value = aws_bedrockagent_knowledge_base.manuals.id },
@@ -201,8 +201,12 @@ resource "aws_ecs_task_definition" "api" {
         { name = "BEDROCK_TOPIC_MODEL_ID", value = var.topic_model_id },
         { name = "RETRIEVAL_MIN_SCORE", value = "0.4" },
         { name = "DIAGNOSIS_PROMPT_VERSION", value = "v1" },
-      ]
-      secrets = [
+        { name = "LANGSMITH_TRACING", value = tostring(var.langsmith_tracing) },
+        ], var.langsmith_tracing ? [
+        { name = "LANGSMITH_PROJECT", value = var.langsmith_project },
+        { name = "LANGSMITH_ENDPOINT", value = var.langsmith_endpoint },
+      ] : [])
+      secrets = concat([
         {
           name      = "DATABASE_URL"
           valueFrom = "${aws_secretsmanager_secret.app.arn}:database_url::"
@@ -211,7 +215,13 @@ resource "aws_ecs_task_definition" "api" {
           name      = "JWT_SECRET"
           valueFrom = "${aws_secretsmanager_secret.app.arn}:jwt_secret::"
         },
-      ]
+        ], var.langsmith_tracing ? [
+        {
+          # ECS fails the task at start if this JSON field is missing, so add it to the secret first.
+          name      = "LANGSMITH_API_KEY"
+          valueFrom = "${aws_secretsmanager_secret.app.arn}:langsmith_api_key::"
+        },
+      ] : [])
       healthCheck = {
         command = [
           "CMD-SHELL",

@@ -34,17 +34,17 @@ def test_unusable_image_confidence_is_limited():
         ImageExtraction.model_validate(image_extraction(quality="unusable"))
 
 
-def test_visible_text_is_limited_to_100_characters():
-    with pytest.raises(ValidationError):
-        ImageExtraction.model_validate(image_extraction(visible_text=["x" * 101]))
+def test_visible_text_is_trimmed_to_ten_items_of_100_characters():
+    result = ImageExtraction.model_validate(
+        image_extraction(visible_text=["x" * 101] + [f"line {i}" for i in range(13)])
+    )
+    assert len(result.visible_text) == 10
+    assert result.visible_text[0] == "x" * 100
+    assert result.visible_text[-1] == "line 8"
 
 
-def test_extraction_rejects_more_than_six_lights_or_ten_text_items():
+def test_extraction_rejects_more_than_six_lights():
     with pytest.raises(ValidationError):
         ImageExtraction.model_validate(
             image_extraction(warning_lights=[{"name": "ABS", "colour": "amber"}] * 7)
-        )
-    with pytest.raises(ValidationError):
-        ImageExtraction.model_validate(
-            image_extraction(visible_text=["message"] * 11)
         )

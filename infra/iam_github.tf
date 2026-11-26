@@ -23,6 +23,17 @@ locals {
     ? aws_iam_openid_connect_provider.github[0].arn
     : data.aws_iam_openid_connect_provider.github[0].arn
   ) : null
+  github_oidc_subject = !local.github_ci_enabled ? null : (
+    var.github_oidc_subject_ids == null
+    ? "repo:${var.github_repository}:environment:production"
+    : format(
+      "repo:%s@%s/%s@%s:environment:production",
+      split("/", var.github_repository)[0],
+      var.github_oidc_subject_ids.owner_id,
+      split("/", var.github_repository)[1],
+      var.github_oidc_subject_ids.repository_id,
+    )
+  )
 }
 
 data "aws_iam_policy_document" "github_deploy_trust" {
@@ -45,7 +56,7 @@ data "aws_iam_policy_document" "github_deploy_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:environment:production"]
+      values   = [local.github_oidc_subject]
     }
   }
 }

@@ -10,6 +10,8 @@ from app.api.auth import router as auth_router
 from app.api.cars import router as cars_router
 from app.api.conversations import router as conversations_router
 from app.api.documents import router as documents_router
+from app.core.errors import AppError
+from app.schemas.errors import ErrorResponse
 from app.services import health as health_service
 
 logger = logging.getLogger("cariq.http")
@@ -21,6 +23,19 @@ app = FastAPI(
     redoc_url="/api/redoc",
     swagger_ui_oauth2_redirect_url="/api/docs/oauth2-redirect",
 )
+
+
+@app.exception_handler(AppError)
+async def app_error_handler(_: Request, error: AppError) -> JSONResponse:
+    return JSONResponse(
+        status_code=error.status_code,
+        content=ErrorResponse(
+            detail=error.detail, code=error.code, retryable=error.retryable
+        ).model_dump(mode="json"),
+        headers=error.headers,
+    )
+
+
 app.include_router(auth_router, prefix="/api")
 app.include_router(cars_router, prefix="/api")
 app.include_router(documents_router, prefix="/api")

@@ -407,6 +407,16 @@ hazard. The judge cannot reverse deterministic safety escalation.
 
 ## 10. Failure handling and observability
 
+Domain errors from the send-message route share one JSON shape,
+`{"detail": str, "code": str, "retryable": bool}`, so the frontend switches on
+`code` instead of status or message text. Codes are defined in
+`backend/app/core/errors.py` (`ErrorCode`): `off_topic`,
+`topic_check_unavailable`, `diagnosis_failed`, `diagnosis_timeout`,
+`diagnosis_unavailable`, `conversation_not_active`, `turn_limit_reached`,
+`image_limit_reached`, `image_too_large`, `image_invalid`, and
+`image_storage_unavailable`. FastAPI request-validation 422s keep their
+list-shaped `detail` and have no `code`.
+
 | Failure | Expected handling |
 |---|---|
 | Invalid/oversized manual or image | 422/413 before any S3 or Bedrock call |
@@ -417,7 +427,7 @@ hazard. The judge cannot reverse deterministic safety escalation.
 | Bedrock ingestion already running | Keep document pending with no job ID; polling can retry |
 | S3/Bedrock client failure | Log internal details; return a generic 502 or fail closed for the judge |
 | Diagnosis timeout | 504; do not persist a half turn |
-| Invalid diagnosis output | One bounded repair attempt; then 422 and no conversation message persistence |
+| Invalid diagnosis output | One bounded repair attempt; then retryable 503 (`diagnosis_failed`) and no conversation message persistence |
 | Image extraction timeout/invalid output twice | Continue with no extraction, `image_unreadable`, and a fixed context note |
 | Safety judge timeout/invalid output twice | Return the result flagged with `judge_unavailable` |
 | LLM telemetry insert failure | Log it; do not break the user request |
@@ -436,6 +446,16 @@ The `llm_calls` table records node, model, prompt version/hash, token counts,
 latency, status, and cost in integer minor units when available. Model calls
 log in `finally`; telemetry writes are best-effort and isolated from the
 conversation transaction.
+
+Optional LangSmith tracing complements `llm_calls` with full run trees (graph
+nodes, tool calls, and each Bedrock call). It needs no application code: the
+LangChain/LangGraph runtime reads `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`,
+`LANGSMITH_PROJECT`, and `LANGSMITH_ENDPOINT` from the environment. It is off
+by default, forced off in pytest, and enabled in production only through the
+Terraform `langsmith_tracing` variable with the key injected from the app
+secret. Traces contain user messages and photo payloads sent to the vision
+model, so `llm_calls` remains the system of record and LangSmith is a
+debugging aid.
 
 ## 11. Configuration and infrastructure
 

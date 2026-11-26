@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import {
   api,
-  ApiError,
   type Conversation,
   type Diagnosis,
   type ImageExtraction,
@@ -12,6 +11,7 @@ import {
 import { BlockedCard } from '../components/BlockedCard'
 import { Header } from '../components/Header'
 import { ImageSummary, ResultCard } from '../components/ResultCard'
+import { describeTurnFailure } from './turnFailure'
 
 type ChatEntry = {
   key: string
@@ -21,6 +21,7 @@ type ChatEntry = {
   photoUrl?: string
   imageExtraction?: ImageExtraction | null
   error?: string
+  errorKind?: 'error' | 'notice'
   retryable?: boolean
 }
 
@@ -144,7 +145,9 @@ export function ConversationPage() {
       ])
     } else {
       setEntries((current) => current.map((entry) =>
-        entry.key === key ? { ...entry, error: undefined, retryable: false } : entry,
+        entry.key === key
+          ? { ...entry, error: undefined, errorKind: undefined, retryable: false }
+          : entry,
       ))
     }
     setSending(true)
@@ -199,17 +202,16 @@ export function ConversationPage() {
       photoPreviewUrlRef.current = null
       if (fileInput.current) fileInput.current.value = ''
     } catch (caught) {
-      const retryable =
-        !(caught instanceof ApiError) ||
-        caught.status === 502 ||
-        caught.status === 503 ||
-        caught.status === 504 ||
-        (caught.status === 422 && caught.retryable)
-      const message = retryable
-        ? 'Something went wrong.'
-        : toErrorMessage(caught)
+      const failure = describeTurnFailure(caught)
       setEntries((current) => current.map((entry) =>
-        entry.key === key ? { ...entry, error: message, retryable } : entry,
+        entry.key === key
+          ? {
+              ...entry,
+              error: failure.message,
+              errorKind: failure.kind,
+              retryable: failure.retryable,
+            }
+          : entry,
       ))
     } finally {
       setSending(false)
@@ -289,7 +291,13 @@ export function ConversationPage() {
               <p>{entry.content}</p>
               {entry.photoUrl && <img className="photo-preview" src={entry.photoUrl} alt="Attached photo" />}
               {entry.imageExtraction && <ImageSummary extraction={entry.imageExtraction} />}
-              {entry.error && (
+              {entry.error && entry.errorKind === 'notice' && (
+                <div className="chat-notice" role="status">
+                  <strong>Not a car question — this message wasn't sent to the assistant.</strong>
+                  <p>{entry.error}</p>
+                </div>
+              )}
+              {entry.error && entry.errorKind !== 'notice' && (
                 <div className="chat-error" role="alert">
                   {entry.error}
                   {entry.retryable && (

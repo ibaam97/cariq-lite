@@ -24,3 +24,22 @@ describe('API client authentication handling', () => {
     expect(window.location.pathname).toBe('/login')
   })
 })
+
+describe('API client error parsing', () => {
+  it('exposes the server error code and retryable flag', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({ detail: 'Describe your car issue.', code: 'off_topic', retryable: false }),
+          { status: 422, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    )
+
+    const error = await apiRequest('/conversations/x/messages').catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 422, code: 'off_topic', retryable: false })
+  })
+})

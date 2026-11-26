@@ -10,9 +10,12 @@ backend/.venv/
 backend/.env
 infra/*.tfstate*
 infra/.terraform/
+infra/tfplan
 infra/*.tfvars
 !infra/terraform.tfvars.example
 evals/fixtures.json
 evals/fixtures.json.tmp
 evals/images/*
 !evals/images/.gitkeep
+
+.DS_Store

@@ -45,7 +45,6 @@ jobs:
 
   deploy:
     needs: [backend-tests, frontend-checks]
-    # Skipped until the Terraform stack is applied and repository variables are set.
     if: vars.AWS_DEPLOY_ROLE_ARN != ''
     runs-on: ubuntu-latest
     environment: production

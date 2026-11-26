@@ -103,14 +103,17 @@ def result_output():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("outcome", "status_code", "detail"),
+    ("outcome", "status_code", "detail", "code", "retryable"),
     [
-        ("off_topic", 422, OFF_TOPIC_MESSAGE),
-        ("topic_unavailable", 503, TOPIC_UNAVAILABLE_MESSAGE),
+        ("off_topic", 422, OFF_TOPIC_MESSAGE, "off_topic", False),
+        (
+            "topic_unavailable", 503, TOPIC_UNAVAILABLE_MESSAGE,
+            "topic_check_unavailable", True,
+        ),
     ],
 )
 async def test_topic_rejection_keeps_turn_and_image_slots_available(
-    client, monkeypatch, outcome, status_code, detail
+    client, monkeypatch, outcome, status_code, detail, code, retryable
 ):
     token = await register(client, "topic-gate@example.com")
     car_id = await create_car(client, token)
@@ -133,7 +136,9 @@ async def test_topic_rejection_keeps_turn_and_image_slots_available(
         files={"image": ("photo.jpg", make_jpeg(), "image/jpeg")},
     )
     assert response.status_code == status_code
-    assert response.json()["detail"] == detail
+    assert response.json() == {
+        "detail": detail, "code": code, "retryable": retryable,
+    }
     assert deletes == [(puts[0][0], puts[0][1])]
     fetched = await client.get(path, headers=headers)
     assert fetched.json()["status"] == "active"
@@ -255,7 +260,8 @@ async def test_failed_graph_turn_does_not_persist_messages(client, monkeypatch):
         f"/api/conversations/{conversation_id}", headers=headers
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 503
+    assert response.json()["code"] == "diagnosis_failed"
     assert response.json()["retryable"] is True
     assert fetched.status_code == 200
     assert fetched.json()["status"] == "active"
@@ -329,6 +335,7 @@ async def test_invalid_image_is_rejected_before_storage_or_graph(client, monkeyp
     )
 
     assert response.status_code == 422
+    assert response.json()["code"] == "image_invalid"
     assert puts == []
 
 
@@ -352,6 +359,7 @@ async def test_oversized_image_returns_413_without_storage(client, monkeypatch):
     )
 
     assert response.status_code == 413
+    assert response.json()["code"] == "image_too_large"
     assert puts == []
 
 
@@ -445,6 +453,7 @@ async def test_fourth_image_in_conversation_returns_409(client, monkeypatch):
             assert response.status_code == 200
         else:
             assert response.status_code == 409
+            assert response.json()["code"] == "image_limit_reached"
     assert len(graph.inputs) == 3
 
 
@@ -559,7 +568,7 @@ async def test_review_data_persists_and_blocked_diagnosis_is_withheld(
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("output", "expected_status"),
-    [({"outcome": "failed"}, 422), (TimeoutError(), 504)],
+    [({"outcome": "failed"}, 503), (TimeoutError(), 504)],
 )
 async def test_failed_image_turn_removes_unreferenced_s3_object(
     client, monkeypatch, output, expected_status
@@ -618,7 +627,11 @@ async def test_image_storage_failure_is_generic_and_does_not_invoke_graph(client
         files={"image": ("photo.jpg", make_jpeg(), "image/jpeg")},
     )
     assert response.status_code == 502
-    assert response.json() == {"detail": "Image storage is unavailable."}
+    assert response.json() == {
+        "detail": "Image storage is unavailable.",
+        "code": "image_storage_unavailable",
+        "retryable": True,
+    }
     assert graph.inputs == []
 
 

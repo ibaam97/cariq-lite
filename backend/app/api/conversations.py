@@ -2,7 +2,6 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile, status
-from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_car_or_404, get_conversation_or_404
@@ -18,8 +17,8 @@ from app.schemas.conversations import (
     DiagnosisTurnResponse,
     QuestionResponse,
 )
+from app.schemas.errors import ErrorResponse
 from app.services.conversations import (
-    DiagnosisFailedError,
     create_conversation,
     get_conversation,
     run_turn,
@@ -45,6 +44,16 @@ async def post_conversation(
 @router.post(
     "/conversations/{conversation_id}/messages",
     response_model=QuestionResponse | DiagnosisTurnResponse | BlockedTurnResponse,
+    responses={
+        code: {"model": ErrorResponse}
+        for code in (
+            status.HTTP_409_CONFLICT,
+            status.HTTP_413_CONTENT_TOO_LARGE,
+            status.HTTP_502_BAD_GATEWAY,
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            status.HTTP_504_GATEWAY_TIMEOUT,
+        )
+    },
 )
 async def post_message(
     conversation_id: UUID,
@@ -54,16 +63,7 @@ async def post_message(
     user: User = Depends(get_current_user),
     image: Annotated[UploadFile | None, File()] = None,
 ):
-    try:
-        return await run_turn(db, user.id, conversation_id, content, image)
-    except DiagnosisFailedError:
-        return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            content={
-                "detail": "Could not produce a valid diagnosis",
-                "retryable": True,
-            },
-        )
+    return await run_turn(db, user.id, conversation_id, content, image)
 
 
 @router.get(

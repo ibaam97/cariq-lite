@@ -1,8 +1,10 @@
 import warnings
 from io import BytesIO
 
-from fastapi import HTTPException, status
+from fastapi import status
 from PIL import Image, ImageOps, UnidentifiedImageError
+
+from app.core.errors import AppError, ErrorCode
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 MAX_IMAGE_SIDE = 1568
@@ -24,14 +26,16 @@ def _supported_image_signature(content: bytes) -> bool:
 
 def process_image_bytes(content: bytes) -> bytes:
     if len(content) > MAX_IMAGE_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-            detail=IMAGE_TOO_LARGE_DETAIL,
+        raise AppError(
+            status.HTTP_413_CONTENT_TOO_LARGE,
+            ErrorCode.IMAGE_TOO_LARGE,
+            IMAGE_TOO_LARGE_DETAIL,
         )
     if not _supported_image_signature(content):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=INVALID_IMAGE_DETAIL,
+        raise AppError(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            ErrorCode.IMAGE_INVALID,
+            INVALID_IMAGE_DETAIL,
         )
 
     try:
@@ -57,8 +61,9 @@ def process_image_bytes(content: bytes) -> bytes:
         UnidentifiedImageError,
         ValueError,
     ):
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=INVALID_IMAGE_DETAIL,
+        raise AppError(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            ErrorCode.IMAGE_INVALID,
+            INVALID_IMAGE_DETAIL,
         ) from None
     return output.getvalue()

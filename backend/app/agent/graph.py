@@ -177,6 +177,14 @@ def _required_tool_call(calls: list[dict], name: str) -> dict:
     return call
 
 
+def _error_summary(error: ValidationError) -> str:
+    # Field locations and error types only; never echo model or user content.
+    return "; ".join(
+        f"{'.'.join(str(part) for part in item['loc']) or '<root>'}: {item['type']}"
+        for item in error.errors()
+    )
+
+
 def _format_validation_error(error: ValidationError) -> str:
     return f"DiagnosisResult validation failed. Correct the result and retry:\n{error}"
 
@@ -408,6 +416,7 @@ def build_graph(
         try:
             request = AskUser.model_validate(winner.get("args") or {})
         except ValidationError as error:
+            logger.warning("ask_user arguments failed validation: %s", _error_summary(error))
             messages = [
                 ToolMessage(
                     content=f"Tool error: {error}",
@@ -441,6 +450,11 @@ def build_graph(
         try:
             result = DiagnosisResult.model_validate(winner.get("args") or {})
         except ValidationError as error:
+            logger.warning(
+                "submit_diagnosis failed validation (attempt %d): %s",
+                state.get("validation_retries", 0) + 1,
+                _error_summary(error),
+            )
             message = _format_validation_error(error)
             tool_messages = [
                 ToolMessage(

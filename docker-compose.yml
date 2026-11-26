@@ -17,6 +17,10 @@ services:
       BEDROCK_TOPIC_MODEL_ID: ${BEDROCK_TOPIC_MODEL_ID:-}
       DIAGNOSIS_PROMPT_VERSION: ${DIAGNOSIS_PROMPT_VERSION:-v1}
       RETRIEVAL_MIN_SCORE: ${RETRIEVAL_MIN_SCORE:-0.4}
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+      LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-cariq-lite-dev}
+      LANGSMITH_ENDPOINT: ${LANGSMITH_ENDPOINT:-https://api.smith.langchain.com}
     volumes:
       - ${HOME}/.aws:/root/.aws:ro
     ports:

@@ -19,6 +19,7 @@ from app.agent.judge import SAFE_FALLBACK_MESSAGE, SAFETY_JUDGE_PROMPT
 from app.agent.prompts import load_diagnosis_prompt
 from app.agent.topic import OFF_TOPIC_MESSAGE, TOPIC_UNAVAILABLE_MESSAGE
 from app.core.config import get_settings
+from app.core.errors import AppError, ErrorCode
 from app.models.car import Car
 from app.models.conversation import Conversation
 from app.models.diagnosis_result import DiagnosisResultRecord
@@ -50,8 +51,13 @@ class TurnMetrics(TypedDict):
     fabricated_citation_count: int
 
 
-class DiagnosisFailedError(Exception):
-    pass
+def _diagnosis_failed() -> AppError:
+    return AppError(
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+        ErrorCode.DIAGNOSIS_FAILED,
+        "Could not produce a valid diagnosis. Please try again.",
+        retryable=True,
+    )
 
 
 @lru_cache
@@ -323,9 +329,10 @@ async def run_turn(
 ) -> dict:
     conversation = await _get_conversation_for_turn(db, user_id, conversation_id)
     if conversation.status != "active":
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Conversation is not active.",
+        raise AppError(
+            status.HTTP_409_CONFLICT,
+            ErrorCode.CONVERSATION_NOT_ACTIVE,
+            "Conversation is not active.",
         )
     prompt = load_diagnosis_prompt(conversation.prompt_version)
     if prompt.sha256 != conversation.prompt_hash:
@@ -333,9 +340,10 @@ async def run_turn(
 
     user_turns = await _count_user_turns(db, user_id, conversation_id)
     if user_turns >= MAX_USER_TURNS:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Conversation has reached the six-turn limit.",
+        raise AppError(
+            status.HTTP_409_CONFLICT,
+            ErrorCode.TURN_LIMIT_REACHED,
+            "Conversation has reached the six-turn limit.",
         )
 
     ready_documents = await list_ready_documents(db, user_id, conversation.car_id)
@@ -353,16 +361,18 @@ async def run_turn(
     settings = get_settings()
     if image_file is not None:
         if await _count_conversation_images(db, user_id, conversation_id) >= 3:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="A conversation can have at most 3 images.",
+            raise AppError(
+                status.HTTP_409_CONFLICT,
+                ErrorCode.IMAGE_LIMIT_REACHED,
+                "A conversation can have at most 3 images.",
             )
         raw_image = await image_file.read(MAX_IMAGE_BYTES + 1)
         image_bytes = process_image_bytes(raw_image)
         if not settings.s3_uploads_bucket:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Image storage is not configured.",
+            raise AppError(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                ErrorCode.IMAGE_STORAGE_UNAVAILABLE,
+                "Image storage is not configured.",
             )
         image_key = (
             f"images/{user_id}/{conversation_id}/{uuid4()}.jpg"
@@ -380,9 +390,11 @@ async def run_turn(
                 "Conversation image upload failed (conversation_id=%s)",
                 conversation_id,
             )
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail="Image storage is unavailable.",
+            raise AppError(
+                status.HTTP_502_BAD_GATEWAY,
+                ErrorCode.IMAGE_STORAGE_UNAVAILABLE,
+                "Image storage is unavailable.",
+                retryable=True,
             ) from None
 
     force_submit = user_turns + 1 >= MAX_USER_TURNS
@@ -448,17 +460,20 @@ async def run_turn(
             )
         outcome = output.get("outcome")
         if outcome == "off_topic":
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail=OFF_TOPIC_MESSAGE,
+            raise AppError(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                ErrorCode.OFF_TOPIC,
+                OFF_TOPIC_MESSAGE,
             )
         if outcome == "topic_unavailable":
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=TOPIC_UNAVAILABLE_MESSAGE,
+            raise AppError(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                ErrorCode.TOPIC_CHECK_UNAVAILABLE,
+                TOPIC_UNAVAILABLE_MESSAGE,
+                retryable=True,
             )
         if outcome == "failed":
-            raise DiagnosisFailedError
+            raise _diagnosis_failed()
         image_extraction = output.get("image_extraction")
         if image_extraction is not None and not isinstance(
             image_extraction, ImageExtraction
@@ -468,7 +483,7 @@ async def run_turn(
         if outcome == "question":
             question = output.get("question")
             if not question:
-                raise DiagnosisFailedError
+                raise _diagnosis_failed()
             await _persist_successful_turn(
                 db,
                 conversation,
@@ -491,7 +506,7 @@ async def run_turn(
             ).model_dump(mode="json")
 
         if outcome not in {"result", "blocked"} or output.get("result") is None:
-            raise DiagnosisFailedError
+            raise _diagnosis_failed()
 
         diagnosis: DiagnosisResult = output["result"]
         sources = _resolved_sources(diagnosis, output.get("sources", {}))
@@ -529,15 +544,19 @@ async def run_turn(
             image_extraction=image_extraction,
         ).model_dump(mode="json")
     except TimeoutError:
-        raise HTTPException(
-            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
-            detail="Diagnosis timed out. Please try again.",
+        raise AppError(
+            status.HTTP_504_GATEWAY_TIMEOUT,
+            ErrorCode.DIAGNOSIS_TIMEOUT,
+            "Diagnosis timed out. Please try again.",
+            retryable=True,
         ) from None
     except (ClientError, BotoCoreError):
         logger.exception("Bedrock diagnosis failed (conversation_id=%s)", conversation_id)
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Diagnosis service is unavailable.",
+        raise AppError(
+            status.HTTP_502_BAD_GATEWAY,
+            ErrorCode.DIAGNOSIS_UNAVAILABLE,
+            "Diagnosis service is unavailable.",
+            retryable=True,
         ) from None
     finally:
         if not persisted:

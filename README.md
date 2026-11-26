@@ -37,6 +37,13 @@ image extraction uses `BEDROCK_AGENT_MODEL_ID`.
 The image extractor can use a separate `BEDROCK_IMAGE_MODEL_ID`; without it,
 image extraction uses `BEDROCK_AGENT_MODEL_ID`.
 
+### Optional LangSmith tracing
+
+Set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` in `.env` to see each
+LangGraph run, tool call and Bedrock call in LangSmith (project
+`LANGSMITH_PROJECT`, default `cariq-lite-dev`). Traces include user messages
+and photos. Tests always disable tracing; evals are traced when it is enabled.
+
 ## Backend tests
 
 ```bash

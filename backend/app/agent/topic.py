@@ -22,8 +22,9 @@ TOPIC_CHECK_PROMPT = load_prompt("topic_check_v1.md")
 TOPIC_CHECK_TIMEOUT_SECONDS = 12
 TOPIC_CHECK_ATTEMPTS = 2
 OFF_TOPIC_MESSAGE = (
-    "I can help with car faults, warning lights, and owner-manual questions. "
-    "Please describe your car issue."
+    "That message doesn't look related to your car, so I can't answer it. "
+    "I can only help with car faults, warning lights, and owner-manual "
+    "questions. Please describe the issue you're having with your car."
 )
 TOPIC_UNAVAILABLE_MESSAGE = "Message topic check is unavailable. Please try again."
 

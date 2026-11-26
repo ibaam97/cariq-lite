@@ -1,0 +1,226 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "UnscopableReadsAndTaskDefinitions",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:Describe*",
+        "ec2:GetSecurityGroupsForVpc",
+        "ec2:GetManagedPrefixListEntries",
+        "elasticloadbalancing:Describe*",
+        "ecs:RegisterTaskDefinition",
+        "ecs:DeregisterTaskDefinition",
+        "ecs:DescribeTaskDefinition",
+        "logs:DescribeLogGroups",
+        "ssm:GetCommandInvocation",
+        "ssm:ListCommandInvocations"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ProjectBuckets",
+      "Effect": "Allow",
+      "Action": [
+        "s3:CreateBucket",
+        "s3:DeleteBucket",
+        "s3:Get*",
+        "s3:List*",
+        "s3:PutBucketPolicy",
+        "s3:DeleteBucketPolicy",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:PutBucketOwnershipControls",
+        "s3:PutEncryptionConfiguration",
+        "s3:PutBucketTagging",
+        "s3:DeleteObject",
+        "s3:DeleteObjectVersion"
+      ],
+      "Resource": [
+        "arn:aws:s3:::cariq-lite-uploads-<ACCOUNT_ID>",
+        "arn:aws:s3:::cariq-lite-uploads-<ACCOUNT_ID>/*",
+        "arn:aws:s3:::cariq-lite-frontend-<ACCOUNT_ID>",
+        "arn:aws:s3:::cariq-lite-frontend-<ACCOUNT_ID>/*"
+      ]
+    },
+    {
+      "Sid": "ProjectVectorStore",
+      "Effect": "Allow",
+      "Action": [
+        "s3vectors:CreateVectorBucket",
+        "s3vectors:DeleteVectorBucket",
+        "s3vectors:CreateIndex",
+        "s3vectors:DeleteIndex",
+        "s3vectors:Get*",
+        "s3vectors:List*",
+        "s3vectors:TagResource",
+        "s3vectors:UntagResource"
+      ],
+      "Resource": [
+        "arn:aws:s3vectors:<REGION>:<ACCOUNT_ID>:bucket/cariq-lite-vectors-<ACCOUNT_ID>",
+        "arn:aws:s3vectors:<REGION>:<ACCOUNT_ID>:bucket/cariq-lite-vectors-<ACCOUNT_ID>/index/*"
+      ]
+    },
+    {
+      "Sid": "KnowledgeBases",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:CreateKnowledgeBase",
+        "bedrock:GetKnowledgeBase",
+        "bedrock:UpdateKnowledgeBase",
+        "bedrock:DeleteKnowledgeBase",
+        "bedrock:CreateDataSource",
+        "bedrock:GetDataSource",
+        "bedrock:UpdateDataSource",
+        "bedrock:DeleteDataSource",
+        "bedrock:ListDataSources",
+        "bedrock:TagResource",
+        "bedrock:UntagResource",
+        "bedrock:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:bedrock:<REGION>:<ACCOUNT_ID>:knowledge-base/*"
+    },
+    {
+      "Sid": "LaunchDatabaseInstanceType",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:<REGION>:<ACCOUNT_ID>:instance/*",
+      "Condition": {
+        "StringEquals": {
+          "ec2:InstanceType": "t3.small"
+        }
+      }
+    },
+    {
+      "Sid": "LaunchDatabaseDependencies",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": [
+        "arn:aws:ec2:<REGION>::image/*",
+        "arn:aws:ec2:<REGION>:<ACCOUNT_ID>:subnet/*",
+        "arn:aws:ec2:<REGION>:<ACCOUNT_ID>:network-interface/*",
+        "arn:aws:ec2:<REGION>:<ACCOUNT_ID>:security-group/*",
+        "arn:aws:ec2:<REGION>:<ACCOUNT_ID>:volume/*"
+      ]
+    },
+    {
+      "Sid": "CreateSecurityGroups",
+      "Effect": "Allow",
+      "Action": "ec2:CreateSecurityGroup",
+      "Resource": [
+        "arn:aws:ec2:<REGION>:<ACCOUNT_ID>:vpc/*",
+        "arn:aws:ec2:<REGION>:<ACCOUNT_ID>:security-group/*"
+      ]
+    },
+    {
+      "Sid": "TagOnCreate",
+      "Effect": "Allow",
+      "Action": "ec2:CreateTags",
+      "Resource": "arn:aws:ec2:<REGION>:<ACCOUNT_ID>:*",
+      "Condition": {
+        "StringEquals": {
+          "ec2:CreateAction": [
+            "RunInstances",
+            "CreateSecurityGroup"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ManageProjectTaggedEc2",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:TerminateInstances",
+        "ec2:StopInstances",
+        "ec2:StartInstances",
+        "ec2:ModifyInstanceAttribute",
+        "ec2:ModifyInstanceMetadataOptions",
+        "ec2:CreateTags",
+        "ec2:DeleteTags",
+        "ec2:DeleteSecurityGroup",
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:RevokeSecurityGroupIngress",
+        "ec2:RevokeSecurityGroupEgress",
+        "ec2:ModifySecurityGroupRules",
+        "ec2:UpdateSecurityGroupRuleDescriptionsIngress",
+        "ec2:UpdateSecurityGroupRuleDescriptionsEgress"
+      ],
+      "Resource": "arn:aws:ec2:<REGION>:<ACCOUNT_ID>:*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Project": "cariq-lite"
+        }
+      }
+    },
+    {
+      "Sid": "ProjectLoadBalancer",
+      "Effect": "Allow",
+      "Action": [
+        "elasticloadbalancing:CreateLoadBalancer",
+        "elasticloadbalancing:DeleteLoadBalancer",
+        "elasticloadbalancing:ModifyLoadBalancerAttributes",
+        "elasticloadbalancing:SetSecurityGroups",
+        "elasticloadbalancing:SetSubnets",
+        "elasticloadbalancing:CreateTargetGroup",
+        "elasticloadbalancing:DeleteTargetGroup",
+        "elasticloadbalancing:ModifyTargetGroup",
+        "elasticloadbalancing:ModifyTargetGroupAttributes",
+        "elasticloadbalancing:CreateListener",
+        "elasticloadbalancing:DeleteListener",
+        "elasticloadbalancing:ModifyListener",
+        "elasticloadbalancing:AddTags",
+        "elasticloadbalancing:RemoveTags"
+      ],
+      "Resource": [
+        "arn:aws:elasticloadbalancing:<REGION>:<ACCOUNT_ID>:loadbalancer/app/cariq-lite-*/*",
+        "arn:aws:elasticloadbalancing:<REGION>:<ACCOUNT_ID>:listener/app/cariq-lite-*/*",
+        "arn:aws:elasticloadbalancing:<REGION>:<ACCOUNT_ID>:targetgroup/cariq-lite-*/*"
+      ]
+    },
+    {
+      "Sid": "ProjectEcs",
+      "Effect": "Allow",
+      "Action": [
+        "ecs:CreateCluster",
+        "ecs:DeleteCluster",
+        "ecs:DescribeClusters",
+        "ecs:UpdateCluster",
+        "ecs:UpdateClusterSettings",
+        "ecs:PutClusterCapacityProviders",
+        "ecs:CreateService",
+        "ecs:UpdateService",
+        "ecs:DeleteService",
+        "ecs:DescribeServices",
+        "ecs:TagResource",
+        "ecs:UntagResource",
+        "ecs:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:aws:ecs:<REGION>:<ACCOUNT_ID>:cluster/cariq-lite-*",
+        "arn:aws:ecs:<REGION>:<ACCOUNT_ID>:service/cariq-lite-*/*",
+        "arn:aws:ecs:<REGION>:<ACCOUNT_ID>:task-definition/cariq-lite-*:*"
+      ]
+    },
+    {
+      "Sid": "ProjectEcr",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:CreateRepository",
+        "ecr:DeleteRepository",
+        "ecr:DescribeRepositories",
+        "ecr:PutLifecyclePolicy",
+        "ecr:GetLifecyclePolicy",
+        "ecr:DeleteLifecyclePolicy",
+        "ecr:PutImageScanningConfiguration",
+        "ecr:PutImageTagMutability",
+        "ecr:TagResource",
+        "ecr:UntagResource",
+        "ecr:ListTagsForResource",
+        "ecr:ListImages",
+        "ecr:DescribeImages",
+        "ecr:BatchDeleteImage"
+      ],
+      "Resource": "arn:aws:ecr:<REGION>:<ACCOUNT_ID>:repository/cariq-lite/*"
+    }
+  ]
+}

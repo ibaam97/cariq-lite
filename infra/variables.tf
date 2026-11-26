@@ -70,6 +70,24 @@ variable "topic_model_id" {
   type        = string
 }
 
+variable "langsmith_tracing" {
+  description = "Send LangChain/LangGraph traces to LangSmith. Requires a langsmith_api_key field in the app secret before the next deploy."
+  type        = bool
+  default     = false
+}
+
+variable "langsmith_project" {
+  description = "LangSmith project that receives production traces."
+  type        = string
+  default     = "cariq-lite"
+}
+
+variable "langsmith_endpoint" {
+  description = "LangSmith API endpoint (use https://eu.api.smith.langchain.com for EU workspaces)."
+  type        = string
+  default     = "https://api.smith.langchain.com"
+}
+
 variable "instance_type" {
   description = "EC2 instance type for the PostgreSQL host."
   type        = string
@@ -84,6 +102,23 @@ variable "github_repository" {
   validation {
     condition     = var.github_repository == null || can(regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", var.github_repository))
     error_message = "github_repository must look like owner/repo."
+  }
+}
+
+variable "github_oidc_subject_ids" {
+  description = "Owner and repository IDs for GitHub's immutable OIDC subject format. Null uses the legacy name-only format."
+  type = object({
+    owner_id      = string
+    repository_id = string
+  })
+  default = null
+
+  validation {
+    condition = var.github_oidc_subject_ids == null ? true : (
+      can(regex("^[0-9]+$", var.github_oidc_subject_ids.owner_id)) &&
+      can(regex("^[0-9]+$", var.github_oidc_subject_ids.repository_id))
+    )
+    error_message = "github_oidc_subject_ids must contain numeric owner_id and repository_id values."
   }
 }
 

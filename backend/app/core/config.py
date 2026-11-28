@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     s3_uploads_bucket: str | None = None
     kb_id: str | None = None
     kb_data_source_id: str | None = None
-    bedrock_agent_model_id: str = "eu.anthropic.claude-sonnet-4-5-20250929-v1:0"
+    bedrock_agent_model_id: str = "eu.anthropic.claude-sonnet-4-6"
     bedrock_judge_model_id: str | None = None
     bedrock_image_model_id: str | None = None
     bedrock_topic_model_id: str | None = None

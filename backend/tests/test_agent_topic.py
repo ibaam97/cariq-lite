@@ -140,3 +140,24 @@ async def test_topic_check_ignores_reasoning_blocks_and_validates_text_json():
         llm_logger=lambda **_values: None,
     )
     assert verdict == TopicVerdict(on_topic=True)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        ('```json\n{"on_topic": false}\n```', False),
+        ('```\n{"on_topic": true}\n```', True),
+    ],
+)
+async def test_topic_check_accepts_json_wrapped_in_code_fence(content, expected):
+    model = model_with_outputs([AIMessage(content=content)])
+    verdict = await run_topic_check(
+        messages=[HumanMessage(content="Banana bread recipe?")],
+        image_attached=False,
+        user_id=uuid4(),
+        model_factory=lambda: model,
+        llm_logger=lambda **_values: None,
+    )
+    assert verdict == TopicVerdict(on_topic=expected)
+    assert model.ainvoke.await_count == 1

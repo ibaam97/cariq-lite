@@ -57,6 +57,18 @@ def _response_text(output: Any) -> str:
     raise ValueError("Topic-check response did not contain text")
 
 
+def _strip_code_fence(text: str) -> str:
+    # Some models wrap the requested JSON in a ```json fence despite the prompt.
+    stripped = text.strip()
+    if stripped.startswith("```") and stripped.endswith("```"):
+        body = stripped[3:-3]
+        first_newline = body.find("\n")
+        if first_newline != -1 and body[:first_newline].strip().isalpha():
+            body = body[first_newline + 1 :]
+        return body.strip()
+    return stripped
+
+
 async def run_topic_check(
     *,
     messages: list[AnyMessage],
@@ -94,7 +106,7 @@ async def run_topic_check(
         try:
             async with asyncio.timeout(timeout_seconds):
                 raw = await model.ainvoke(messages)
-            verdict = TopicVerdict.model_validate(json.loads(_response_text(raw)))
+            verdict = TopicVerdict.model_validate(json.loads(_strip_code_fence(_response_text(raw))))
             return verdict
         except (BotoCoreError, ClientError, TimeoutError, ValidationError, ValueError) as error:
             logger.warning(

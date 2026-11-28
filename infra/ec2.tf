@@ -123,4 +123,10 @@ resource "aws_instance" "database" {
   tags = {
     Name = "${var.name_prefix}-database"
   }
+
+  # The AMI parameter tracks the latest AL2023 release; replacing this host
+  # would destroy the Postgres data, so new AMIs apply only to fresh stacks.
+  lifecycle {
+    ignore_changes = [ami]
+  }
 }

@@ -46,7 +46,14 @@ export function CarDetailPage() {
     if (!carId || !hasPendingDocuments) return
     let active = true
     const timer = window.setInterval(() => {
+      // The list endpoint only reads stored status; fetching a pending document
+      // individually is what checks its Knowledge Base ingestion job.
       api.getDocuments(carId)
+        .then((items) => Promise.all(
+          items.map((document) => (
+            document.status === 'pending' ? api.getDocument(carId, document.id) : document
+          )),
+        ))
         .then((items) => {
           if (!active) return
           setDocuments(items)

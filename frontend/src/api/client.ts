@@ -163,6 +163,11 @@ export const api = {
   getDocuments(carId: string): Promise<Document[]> {
     return apiRequest(`/cars/${encodeURIComponent(carId)}/documents`)
   },
+  getDocument(carId: string, documentId: string): Promise<Document> {
+    return apiRequest(
+      `/cars/${encodeURIComponent(carId)}/documents/${encodeURIComponent(documentId)}`,
+    )
+  },
   uploadDocument(carId: string, file: File): Promise<Document> {
     const body = new FormData()
     body.append('file', file)

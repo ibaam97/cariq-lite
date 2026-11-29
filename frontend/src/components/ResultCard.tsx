@@ -97,6 +97,10 @@ export function ResultCard({
       </div>
       <p>{result.summary}</p>
       {needsReview && <ReviewReasons reasons={reviewReasons} />}
+      <section className="next-step">
+        <h3>Recommended next step</h3>
+        <p>{nextStepLabels[result.recommended_next_step]}</p>
+      </section>
 
       <section>
         <h3>Likely causes</h3>
@@ -131,7 +135,6 @@ export function ResultCard({
 
       <section className="inline-actions">
         <span className="badge">{difficultyLabels[result.difficulty]}</span>
-        <span className="badge">{nextStepLabels[result.recommended_next_step]}</span>
         {cost && (
           <span className="badge">
             DIY cost: {new Intl.NumberFormat(undefined, { style: 'currency', currency: cost.currency }).format(cost.min_minor / 100)}

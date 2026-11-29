@@ -283,7 +283,13 @@ export function ConversationPage() {
         <h1>Vehicle chat</h1>
       </div>
       {error && <div className="alert error" role="alert">{error}</div>}
-      <section className="panel">
+      <section className="panel chat-panel">
+        {!error && entries.length === 0 && status === 'active' && (
+          <div className="chat-intro">
+            <h2>What changed with your car?</h2>
+            <p>Describe what you noticed and when it happens. If a warning light is on, a dashboard photo can help.</p>
+          </div>
+        )}
         <div className="chat-list" aria-live="polite">
           {entries.map((entry) => (
             <div className={`chat-message ${entry.role}`} key={entry.key}>
@@ -348,20 +354,32 @@ export function ConversationPage() {
                 disabled={sending}
               />
             </div>
-            <div className="inline-actions">
-              <label className="field">
-                <span>Optional photo</span>
+            <div className="attachment-row">
+              <label className="file-picker">
+                {photoPreviewUrl ? (
+                  <img className="attachment-thumb" src={photoPreviewUrl} alt="Attached photo preview" />
+                ) : (
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M3 8h4l2-3h6l2 3h4v12H3z" />
+                    <circle cx="12" cy="13" r="3" />
+                  </svg>
+                )}
+                <span className="file-copy">
+                  <strong>{photo?.name ?? 'Add a photo (optional)'}</strong>
+                  <span id="photo-hint">{photo ? 'Choose a different photo' : 'JPEG, PNG or WebP up to 5 MB'}</span>
+                </span>
                 <input
                   accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                  aria-label={photo ? 'Choose a different photo' : 'Add a photo (optional)'}
+                  aria-describedby="photo-hint"
+                  className="picker-input"
                   disabled={sending}
                   onChange={(event) => selectPhoto(event.target.files?.[0] ?? null)}
                   ref={fileInput}
                   type="file"
                 />
               </label>
-              {photo && photoPreviewUrl && (
-                <div className="inline-actions">
-                  <img className="photo-preview" src={photoPreviewUrl} alt="Attached photo preview" />
+              {photo && (
                   <button
                     className="button secondary small"
                     disabled={sending}
@@ -370,15 +388,12 @@ export function ConversationPage() {
                   >
                     Remove photo
                   </button>
-                </div>
               )}
-            </div>
-            {sending && <p className="muted" role="status">Analysing… {elapsedSeconds} s</p>}
-            <div>
-              <button className="button" disabled={sending || !content.trim()} type="submit">
+              <button className="button attachment-submit" disabled={sending || !content.trim()} type="submit">
                 {sending ? 'Analysing…' : 'Send message'}
               </button>
             </div>
+            {sending && <p className="muted" role="status">Analysing… {elapsedSeconds} s</p>}
           </form>
         )}
       </section>

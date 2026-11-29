@@ -70,59 +70,62 @@ export function CarsPage() {
   return (
     <main className="app-shell">
       <Header />
-      <div className="page-heading">
-        <p className="eyebrow">Your garage</p>
-        <h1>Your cars</h1>
+      <div className="page-heading garage-heading">
+        <h1>Your garage</h1>
+        <p>Choose a vehicle to open its manual or start a diagnosis.</p>
       </div>
       {error && <div className="alert error" role="alert">{error}</div>}
-      {loading ? (
-        <p className="loading">Loading your cars…</p>
-      ) : cars.length ? (
-        <section className="grid" aria-label="Your cars">
-          {cars.map((car) => (
-            <Link className="panel car-card" key={car.id} to={`/cars/${car.id}`}>
-              <div>
-                <h2>{car.make} {car.model}</h2>
-                <p className="muted">{car.year} · {car.mileage.toLocaleString()} km</p>
-              </div>
-              <span className="muted">View manual and chat →</span>
-            </Link>
-          ))}
-        </section>
-      ) : (
-        <section className="panel empty-state">
-          <h2>No cars added yet</h2>
-          <p className="muted">Add a car to upload its manual and start a diagnosis.</p>
-        </section>
-      )}
-      <section className="panel stack" style={{ marginTop: 22 }}>
-        <div>
-          <p className="eyebrow">Get started</p>
-          <h2>Add a car</h2>
+      <div className="garage-layout">
+        <div className="garage-vehicles">
+          {loading ? (
+            <p className="loading">Loading your cars…</p>
+          ) : cars.length ? (
+            <section className="grid" aria-label="Your cars">
+              {cars.map((car) => (
+                <Link className="panel car-card" key={car.id} to={`/cars/${car.id}`}>
+                  <div>
+                    <h2>{car.make} {car.model}</h2>
+                    <p className="muted">{car.year} · {car.mileage.toLocaleString()} km</p>
+                  </div>
+                  <span>Open vehicle</span>
+                </Link>
+              ))}
+            </section>
+          ) : (
+            <section className="panel empty-state">
+              <h2>No cars in your garage</h2>
+              <p className="muted">Add a vehicle to upload its manual and start a diagnosis.</p>
+            </section>
+          )}
         </div>
-        <form className="stack" onSubmit={addCar}>
-          <div className="form-grid">
-            <div className="field">
-              <label htmlFor="make">Make</label>
-              <input id="make" maxLength={100} onChange={(event) => setMake(event.target.value)} required value={make} />
-            </div>
-            <div className="field">
-              <label htmlFor="model">Model</label>
-              <input id="model" maxLength={100} onChange={(event) => setModel(event.target.value)} required value={model} />
-            </div>
-            <div className="field">
-              <label htmlFor="year">Year</label>
-              <input id="year" max={NEXT_YEAR} min={1950} onChange={(event) => setYear(event.target.value)} required type="number" value={year} />
-            </div>
-            <div className="field">
-              <label htmlFor="mileage">Mileage (km)</label>
-              <input id="mileage" min={0} onChange={(event) => setMileage(event.target.value)} required type="number" value={mileage} />
-            </div>
+        <section className="panel stack add-car-panel">
+          <div>
+            <h2>Add a car</h2>
           </div>
-          {formError && <div className="alert error" role="alert">{formError}</div>}
-          <div><button className="button" disabled={submitting} type="submit">{submitting ? 'Adding…' : 'Add car'}</button></div>
-        </form>
-      </section>
+          <form className="stack" onSubmit={addCar}>
+            <div className="form-grid">
+              <div className="field">
+                <label htmlFor="make">Make</label>
+                <input id="make" maxLength={100} onChange={(event) => setMake(event.target.value)} required value={make} />
+              </div>
+              <div className="field">
+                <label htmlFor="model">Model</label>
+                <input id="model" maxLength={100} onChange={(event) => setModel(event.target.value)} required value={model} />
+              </div>
+              <div className="field">
+                <label htmlFor="year">Year</label>
+                <input id="year" max={NEXT_YEAR} min={1950} onChange={(event) => setYear(event.target.value)} required type="number" value={year} />
+              </div>
+              <div className="field">
+                <label htmlFor="mileage">Mileage (km)</label>
+                <input id="mileage" min={0} onChange={(event) => setMileage(event.target.value)} required type="number" value={mileage} />
+              </div>
+            </div>
+            {formError && <div className="alert error" role="alert">{formError}</div>}
+            <div><button className="button" disabled={submitting} type="submit">{submitting ? 'Adding…' : 'Add car'}</button></div>
+          </form>
+        </section>
+      </div>
     </main>
   )
 }

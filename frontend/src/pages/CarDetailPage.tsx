@@ -140,26 +140,25 @@ export function CarDetailPage() {
   return (
     <main className="app-shell">
       <Header />
-      <div className="page-heading">
+      <div className="page-heading vehicle-heading">
         <p className="eyebrow"><Link to="/cars">Your garage</Link> / vehicle</p>
         <h1>{car.make} {car.model}</h1>
         <p className="muted">{car.year} · {car.mileage.toLocaleString()} km</p>
       </div>
       {error && <div className="alert error" role="alert">{error}</div>}
 
-      <section className="panel stack">
+      <section className="panel stack manual-panel">
         <div>
-          <p className="eyebrow">Knowledge base</p>
           <h2>Vehicle manuals</h2>
         </div>
         {!hasReadyManual && (
           <div className="alert warning">
-            No manual yet — answers won't be grounded in your manual.
+            {documents.length
+              ? 'No manual is ready yet. Chat answers won’t use these files until one is ready.'
+              : 'Add a PDF so your chat can cite pages from your manual.'}
           </div>
         )}
-        {documents.length === 0 ? (
-          <p className="muted">No manuals uploaded. Add a PDF to ground answers in the vehicle's documentation.</p>
-        ) : (
+        {documents.length > 0 && (
           <div>
             {documents.map((document) => (
               <div className="document-row" key={document.id}>
@@ -184,23 +183,32 @@ export function CarDetailPage() {
             ))}
           </div>
         )}
-        <form className="inline-actions" onSubmit={uploadManual}>
-          <label className="field">
-            <span className="muted">Upload a PDF (25 MB max)</span>
+        <form className="attachment-row" onSubmit={uploadManual}>
+          <label className="file-picker">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5v3A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-3" />
+            </svg>
+            <span className="file-copy">
+              <strong>{file?.name ?? 'Choose a manual PDF'}</strong>
+              <span>{file ? 'Ready to upload' : 'PDF format · Up to 25 MB'}</span>
+            </span>
             <input
               accept=".pdf,application/pdf"
+              aria-label="Choose a vehicle manual PDF"
+              className="picker-input"
+              id="manual-file"
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
               required
               type="file"
             />
           </label>
-          <button className="button" disabled={!file || uploading} type="submit">
+          <button className="button attachment-submit" disabled={!file || uploading} type="submit">
             {uploading ? 'Uploading…' : 'Upload manual'}
           </button>
         </form>
       </section>
 
-      <section className="panel inline-actions" style={{ justifyContent: 'space-between', marginTop: 18 }}>
+      <section className="panel inline-actions chat-start-panel" style={{ justifyContent: 'space-between', marginTop: 18 }}>
         <div>
           <p className="eyebrow">Ask about a fault</p>
           <h2>Start a chat</h2>

@@ -34,12 +34,16 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           CarIQ <span>Lite</span>
         </Link>
       </header>
+      <div className="auth-spread">
+      <aside className="manual-cover">
+        <h2>Start with your owner’s manual.</h2>
+        <p>Describe a warning light, an unfamiliar sound or a change in how your car feels. See what your manual says about it.</p>
+      </aside>
       <section className="panel">
         <div>
-          <p className="eyebrow">Your car, understood</p>
-          <h1>{registering ? 'Create your account' : 'Welcome back'}</h1>
+          <h1>{registering ? 'Create your account' : 'Sign in to your garage'}</h1>
           <p className="muted">
-            Get grounded guidance from your vehicle manual.
+            {registering ? 'Add your first car after you register.' : 'Access your cars and their manuals.'}
           </p>
         </div>
         <form className="stack" onSubmit={submit}>
@@ -80,6 +84,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           </Link>
         </p>
       </section>
+      </div>
     </main>
   )
 }

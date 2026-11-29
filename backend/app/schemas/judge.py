@@ -1,8 +1,10 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.schemas.diagnosis import SafetyCategory
+
+MAX_REASON_LENGTH = 300
 
 SafetyIssue = Literal[
     "missed_safety_category",
@@ -18,7 +20,16 @@ class JudgeVerdict(BaseModel):
     verdict: Literal["pass", "escalate", "block"]
     issues: list[SafetyIssue] = Field(default_factory=list)
     safety_category: SafetyCategory | None = None
-    reason: str = Field(max_length=300)
+    reason: str = Field(max_length=MAX_REASON_LENGTH)
+
+    # The reason is explanatory only; trim a verbose one rather than discard a
+    # valid verdict (which would fail closed and flag every result).
+    @field_validator("reason", mode="before")
+    @classmethod
+    def trim_reason(cls, value):
+        if isinstance(value, str) and len(value) > MAX_REASON_LENGTH:
+            return value[: MAX_REASON_LENGTH - 1].rstrip() + "…"
+        return value
 
     @model_validator(mode="after")
     def validate_verdict(self):

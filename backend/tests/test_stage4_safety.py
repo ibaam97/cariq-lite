@@ -207,6 +207,14 @@ def test_judge_verdict_accepts_valid_missed_category():
     assert verdict.verdict == "escalate"
 
 
+def test_judge_verdict_trims_overlong_reason_instead_of_failing():
+    verdict = JudgeVerdict.model_validate(
+        {"verdict": "pass", "issues": [], "reason": "x" * 500}
+    )
+    assert len(verdict.reason) == 300
+    assert verdict.reason.endswith("…")
+
+
 def test_judge_missed_category_escalates_to_full_safety_shape():
     verdict = JudgeVerdict.model_validate(
         {

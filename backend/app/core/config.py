@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -12,6 +13,8 @@ class Settings(BaseSettings):
     s3_uploads_bucket: str | None = None
     kb_id: str | None = None
     kb_data_source_id: str | None = None
+    # "vector" for vector-store KBs (Terraform); "managed" for Bedrock-managed KBs.
+    kb_search_type: Literal["vector", "managed"] = "vector"
     bedrock_agent_model_id: str = "eu.anthropic.claude-sonnet-4-6"
     bedrock_judge_model_id: str | None = None
     bedrock_image_model_id: str | None = None

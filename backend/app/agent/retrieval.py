@@ -109,7 +109,7 @@ async def search_manual(
         knowledgeBaseId=knowledge_base_id,
         retrievalQuery={"text": query},
         retrievalConfiguration={
-            "vectorSearchConfiguration": {
+            f"{settings.kb_search_type}SearchConfiguration": {
                 "numberOfResults": 10,
                 "filter": {"equals": {"key": "car_id", "value": str(car_id)}},
             }

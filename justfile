@@ -4,6 +4,16 @@ default:
 up:
     docker compose up --build -d
 
+# Run both application servers on the host.
+[parallel]
+dev: backend frontend
+
+db:
+    docker compose up -d --wait db
+
+backend: db
+    cd backend && uv run --locked --env-file ../.env python ../scripts/dev_api.py
+
 down:
     docker compose down
 

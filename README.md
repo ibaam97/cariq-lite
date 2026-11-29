@@ -14,6 +14,25 @@ The API applies Alembic migrations during startup and listens on
 `http://localhost:8000`; the local Compose override publishes PostgreSQL on
 port 5432. Check `GET /api/health` for the API and database health response.
 
+### Host development servers
+
+`just dev` runs Vite and FastAPI directly on your machine with hot reload.
+Only PostgreSQL 16 runs in Docker. `just backend` (also used by `just dev`)
+starts or reuses the Compose database and waits for it to be healthy before
+running migrations. If switching from the containerized API, run
+`docker compose stop api` to free port 8000 without stopping PostgreSQL.
+
+With `uv`, Node.js and a `just` version supporting `[parallel]` on your PATH:
+
+```bash
+npm --prefix frontend install  # first run only
+just dev
+```
+
+The backend applies migrations before serving on `http://127.0.0.1:8000`.
+Open the Vite URL (normally `http://127.0.0.1:5173`). Ctrl+C stops both
+servers, not PostgreSQL. To run just one, use `just frontend` or `just backend`.
+
 For document uploads, configure the development `AWS_PROFILE`, `AWS_REGION`,
 `S3_UPLOADS_BUCKET`, `KB_ID`, and `KB_DATA_SOURCE_ID` values in `.env`.
 Compose mounts `~/.aws` read-only for profile credentials; never put AWS

@@ -83,6 +83,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             {registering ? 'Sign in' : 'Create an account'}
           </Link>
         </p>
+        <p className="auth-contact muted">
+          Questions? <a href="mailto:info@bamboostic.com">info@bamboostic.com</a>
+        </p>
       </section>
       </div>
     </main>

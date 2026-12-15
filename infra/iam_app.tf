@@ -12,6 +12,7 @@ locals {
     for id in local.llm_profile_ids :
     replace(id, "/^(eu|us|apac|global)\\./", "")
   ])
+  rerank_region = coalesce(var.rerank_region, var.region)
 }
 
 data "aws_iam_policy_document" "app" {
@@ -34,6 +35,29 @@ data "aws_iam_policy_document" "app" {
       for id in local.llm_model_ids :
       "arn:aws:bedrock:*::foundation-model/${id}"
     ]
+  }
+
+  dynamic "statement" {
+    for_each = var.rerank_enabled ? [1] : []
+    content {
+      sid     = "RerankInvokeModel"
+      effect  = "Allow"
+      actions = ["bedrock:InvokeModel"]
+      resources = [
+        "arn:aws:bedrock:${local.rerank_region}::foundation-model/${var.rerank_model_id}",
+      ]
+    }
+  }
+
+  dynamic "statement" {
+    for_each = var.rerank_enabled ? [1] : []
+    content {
+      sid     = "Rerank"
+      effect  = "Allow"
+      actions = ["bedrock:Rerank"]
+      # bedrock:Rerank has no resource type; the model is scoped by RerankInvokeModel.
+      resources = ["*"]
+    }
   }
 
   statement {

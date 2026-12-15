@@ -288,6 +288,20 @@ The graph keeps the model's authority deliberately narrow:
    failure ends it with a retryable 503. Neither persists a chat turn, consumes
    an image slot, nor invokes the downstream nodes. Any pre-uploaded image is
    cleaned up. This check does not replace citation or safety validation.
+0b. **`summarise_history`** — Bounds the agent's context. The last
+   `HISTORY_KEEP_TURNS` user/assistant pairs plus the current message stay
+   verbatim; older messages are folded into one short summary produced by a
+   cheap model (`BEDROCK_SUMMARY_MODEL_ID`, falling back to the topic, then
+   judge, model) with the versioned `history_summary_v1.md` prompt. The summary
+   and the number of messages it covers are stored on the conversation and
+   replayed on later turns, so only newly aged turns are summarised. The
+   summary is appended to the rendered diagnosis prompt (the static template
+   hash is unchanged) and the summarised messages are removed from the
+   state. Older text no longer than the summary cap is kept verbatim without a
+   call, because compression cannot lower that bound. Summariser failure keeps
+   the full verbatim history (fail safe). Every
+   turn logs a `context_budget` JSON event with estimated input tokens before
+   and after; actual usage is in the `agent` rows of `llm_calls`.
 1. **`extract_image`** — Calls the vision model only when the current message
    has a processed image. The diagnosis model receives the resulting text
    extraction, not raw pixels. Earlier extraction context is reused without
@@ -297,7 +311,12 @@ The graph keeps the model's authority deliberately narrow:
    tool. The server forces `submit_diagnosis` on the last allowed graph call
    and on the sixth user turn.
 3. **`tools`** — `search_manual` uses only `config["configurable"]` for owner
-   and car identifiers. `ask_user` and `submit_diagnosis` are terminal. Every
+   and car identifiers. It retrieves ten candidates from the Knowledge Base;
+   with `RERANK_ENABLED` it reorders them with Bedrock Rerank (Cohere Rerank
+   3.5 by default, optionally in `RERANK_REGION`) and keeps four, otherwise it
+   keeps the top five by vector score. Any rerank error falls back to
+   retrieval order and is logged as a failed `rerank` row in `llm_calls`.
+   `ask_user` and `submit_diagnosis` are terminal. Every
    tool-use block receives a corresponding tool result, including errors.
 4. **`validate`** — The submitted diagnosis is parsed as `DiagnosisResult`.
    Invalid structured output receives one correction attempt, then the turn

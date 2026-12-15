@@ -201,6 +201,9 @@ resource "aws_ecs_task_definition" "api" {
         { name = "BEDROCK_TOPIC_MODEL_ID", value = var.topic_model_id },
         { name = "RETRIEVAL_MIN_SCORE", value = "0.4" },
         { name = "DIAGNOSIS_PROMPT_VERSION", value = "v1" },
+        { name = "RERANK_ENABLED", value = tostring(var.rerank_enabled) },
+        { name = "RERANK_MODEL_ID", value = var.rerank_model_id },
+        { name = "RERANK_REGION", value = local.rerank_region },
         { name = "LANGSMITH_TRACING", value = tostring(var.langsmith_tracing) },
         ], var.langsmith_tracing ? [
         { name = "LANGSMITH_PROJECT", value = var.langsmith_project },

@@ -269,6 +269,41 @@ async def test_failed_graph_turn_does_not_persist_messages(client, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_history_summary_is_stored_with_the_turn_and_replayed_next_turn(
+    client, monkeypatch
+):
+    token = await register(client, "summary-driver@example.com")
+    car_id = await create_car(client, token)
+    conversation_id = await create_conversation(client, token, car_id)
+    graph = ScriptedGraph([
+        {**question_output(), "history_summary": "Driver reports a noise.",
+         "history_summary_through": 2},
+        {"outcome": "failed", "history_summary": "Lost on failure.",
+         "history_summary_through": 4},
+        question_output(),
+    ])
+    monkeypatch.setattr(conversation_service, "get_graph", lambda: graph)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    for content in ("A noise.", "It is louder now.", "Only when turning."):
+        await client.post(
+            f"/api/conversations/{conversation_id}/messages",
+            headers=headers,
+            data={"content": content},
+        )
+
+    first_input, second_input, third_input = (entry[0] for entry in graph.inputs)
+    assert first_input["history_summary"] is None
+    assert first_input["history_summary_through"] == 0
+    assert second_input["history_summary"] == "Driver reports a noise."
+    assert second_input["history_summary_through"] == 2
+    # The failed turn was not committed, so its summary is not replayed.
+    assert third_input["history_summary"] == "Driver reports a noise."
+    assert third_input["history_summary_through"] == 2
+    assert all(message.id for message in third_input["messages"][:-1])
+
+
+@pytest.mark.asyncio
 async def test_sixth_user_turn_forces_terminal_diagnosis(client, monkeypatch):
     token = await register(client, "turn-limit@example.com")
     car_id = await create_car(client, token)
@@ -671,7 +706,15 @@ async def test_prompt_override_and_collector_follow_the_same_service_path(
         assert config["diagnosis_prompt_hash"] == prompt.sha256
         assert config["llm_logger"] is collector
         assert observed_turns == [
-            {"steps": 2, "retrieval_calls": 1, "fabricated_citation_count": 0}
+            {
+                "steps": 2,
+                "retrieval_calls": 1,
+                "fabricated_citation_count": 0,
+                "context_tokens_before": 0,
+                "context_tokens_after": 0,
+                "history_summary_used": False,
+                "reranked": False,
+            }
         ]
 
         prompt_file.write_text(template + "changed\n", encoding="utf-8")

@@ -50,19 +50,22 @@ allowed = {
     "RETRIEVAL_MIN_SCORE",
     "DIAGNOSIS_PROMPT_VERSION",
 }
+optional = {"RERANK_ENABLED", "RERANK_MODEL_ID", "RERANK_REGION"}
 
 config = {}
 for line in config_path.read_text(encoding="utf-8").splitlines():
     if not line or line.startswith("#"):
         continue
     key, separator, value = line.partition("=")
-    if not separator or key not in allowed or key in config:
+    if not separator or key not in allowed | optional or key in config:
         raise SystemExit("Invalid non-secret app configuration.")
     if not re.fullmatch(r"[A-Za-z0-9._:/-]+", value):
         raise SystemExit("Invalid non-secret app configuration value.")
     config[key] = value
-if set(config) != allowed:
+if set(config) - optional != allowed:
     raise SystemExit("Non-secret app configuration is incomplete.")
+if config.get("RERANK_ENABLED", "false") not in {"true", "false"}:
+    raise SystemExit("RERANK_ENABLED must be true or false.")
 if config["AWS_REGION"] != deploy_region:
     raise SystemExit("App and deployment regions do not match.")
 if not re.fullmatch(r"v[1-9][0-9]*", config["DIAGNOSIS_PROMPT_VERSION"]):

@@ -19,8 +19,17 @@ class Settings(BaseSettings):
     bedrock_judge_model_id: str | None = None
     bedrock_image_model_id: str | None = None
     bedrock_topic_model_id: str | None = None
+    # Cheap model for compressing older chat turns; falls back to topic, then judge.
+    bedrock_summary_model_id: str | None = None
     diagnosis_prompt_version: str = Field(default="v1", pattern=r"^v[1-9]\d*$")
     retrieval_min_score: float = Field(default=0.4, ge=0, le=1)
+    # Agent context budget: user/assistant turn pairs kept verbatim; older turns
+    # are folded into one stored summary.
+    history_keep_turns: int = Field(default=3, ge=1, le=6)
+    rerank_enabled: bool = False
+    rerank_model_id: str = "cohere.rerank-v3-5:0"
+    # Rerank is not offered in every Bedrock region; call it elsewhere if needed.
+    rerank_region: str | None = None
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

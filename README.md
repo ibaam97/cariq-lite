@@ -56,6 +56,28 @@ image extraction uses `BEDROCK_AGENT_MODEL_ID`.
 The image extractor can use a separate `BEDROCK_IMAGE_MODEL_ID`; without it,
 image extraction uses `BEDROCK_AGENT_MODEL_ID`.
 
+### Context budget and reranking
+
+The agent sees the last `HISTORY_KEEP_TURNS` (default 3) user/assistant pairs
+verbatim. Older turns are compressed once into a short summary by a cheap
+model (`BEDROCK_SUMMARY_MODEL_ID`, falling back to the topic, then judge,
+model) using `prompts/history_summary_v1.md`; the summary is stored on the
+conversation and extended, not regenerated, on later turns. Each call is
+logged under `history_summary`, and every turn logs a `context_budget` JSON
+line with the estimated input tokens before and after compression. Older text
+shorter than the summary cap (1,200 characters) is kept verbatim without a
+call, since a summary cannot shrink it further. If the summariser fails, the
+turn falls back to the full verbatim history.
+
+With `RERANK_ENABLED=true`, `search_manual` retrieves ten chunks, reorders
+them with Bedrock Rerank (`RERANK_MODEL_ID`, default Cohere Rerank 3.5) and
+keeps four; otherwise it keeps the top five by vector score. Rerank is not
+offered in every region (us-east-1 has Cohere only; eu-west-1 has none), so set
+`RERANK_REGION` when needed. Any rerank error falls back to retrieval order and
+is recorded as a failed `rerank` row in `llm_calls`. The caller needs
+`bedrock:Rerank` plus `bedrock:InvokeModel` on the reranker model and model
+access enabled in that region.
+
 ### Optional LangSmith tracing
 
 Set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` in `.env` to see each
@@ -134,7 +156,14 @@ uv run python -m evals.run --suite diagnosis --prompt v1 --group safety --max-ca
 uv run python -m evals.run --suite all --prompt v1
 # Only after examining v1 failures and creating an evidence-driven v2:
 uv run python -m evals.run --suite all --prompt v2
+# Retrieval A/B: same cases with reranking off, then on (needs bedrock:Rerank).
+uv run python -m evals.run --suite diagnosis --prompt v2 --group normal --rerank off
+uv run python -m evals.run --suite diagnosis --prompt v2 --group normal --rerank on
 ```
+
+`--rerank` overrides `RERANK_ENABLED` for the run; the run file records
+`rerank_enabled`, `rerank_model` and `history_keep_turns`, and its name ends in
+`_rerank-on` or `_rerank-off`.
 
 Use `--case <id>` for one case. JSON and Markdown summaries are written under
 `evals/runs/`; incomplete runs have `"complete": false`. Review outputs for

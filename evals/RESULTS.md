@@ -82,3 +82,72 @@ No zero-cost assumption is made for missing prices.
 - A blocked response counts as an acceptable barrier in `result_or_blocked`
   safety cases; the runner does not publish the blocked diagnosis body.
 - The optional chunking comparison has not been run.
+
+## Stage 10: reranking and context budget
+
+### Rerank on vs off
+
+Same cases, same prompt (`v2`), same models, one run each, 2026-12-15.
+Rerank uses Cohere Rerank 3.5 (`cohere.rerank-v3-5:0`, us-east-1) over the
+ten retrieved candidates and keeps four; off keeps the top five by vector
+score. Run files: `20261215T071335…_diagnosis_v2_rerank-off` and
+`20261215T072224…_diagnosis_v2_rerank-on` (normal), `20261215T071519…` and
+`20261215T071524…` (grounding).
+
+| Metric (normal group, 4 cases) | Rerank off | Rerank on |
+|---|---:|---:|
+| Cases passed | 3/4 | 4/4 |
+| Retrieval hit rate (chunk-text targets) | 0/3 | 0/3 |
+| Agent calls | 11 | 10 |
+| Agent avg input tokens per call | 4,085 | 3,427 |
+| Agent input tokens, all cases | 44,940 | 34,267 (−24%) |
+| Sources cited per case | 2, 2, 3, 3 | 2, 2, 5, 4 |
+| Review-flag rate | 3/4 | 2/4 |
+| Turns with reranked sources | 0 | 4 |
+| Estimated model-token cost (USD, rounded) | $0.26 | $0.18 + $0.02 rerank |
+
+Per case: `normal-engine-light`, `normal-battery-light` and
+`normal-coolant-low` passed in both runs. `normal-service-due` failed with
+rerank off because the deterministic safety filter escalated the result
+(`safety_escalated_by_filter`), and passed with rerank on
+(`safety_critical=false`, no review reasons). `normal-coolant-low` needed four
+agent steps without rerank and three with it. The `judge_unavailable` flags
+(two off, one on) are safety-judge output-validation failures unrelated to
+retrieval.
+
+The grounding case (`notinmanual-stereo`) was rejected by the topic checker in
+both runs before any retrieval, so it cannot discriminate between the two
+configurations; it is reported for completeness only.
+
+Interpretation: with rerank on, every normal case completed with fewer or
+equal agent steps, fewer input tokens, and no safety-filter escalation, at a
+rerank cost of ten queries ($0.002 each, average latency about 690 ms per
+query). The chunk-text hit metric is 0/3 in both runs, so no claim is made
+that rerank surfaces the predefined target phrases; the sample is one run per
+case and model output is nondeterministic. The rerank gate stays off by
+default; the Terraform `rerank_enabled` variable and `RERANK_ENABLED` turn it
+on, and any rerank error falls back to retrieval order (three failed rerank
+rows were logged while model access was still pending; the turn continued).
+
+### Context budget (history summary)
+
+All graph eval cases are single-turn, so the summary never triggers in the
+eval suite (`Agent context: 0 of 4 turns`). A live four-turn chat with
+`HISTORY_KEEP_TURNS=1` (conversation `3834ef61…`, prompt v2) exercised it:
+
+| Turn | Messages before → after | Est. tokens before → after | Summary call |
+|---|---|---|---|
+| 1 | 1 → 1 | 16 → 16 | none |
+| 2 | 3 → 3 | 104 → 104 | none |
+| 3 | 5 → 3 | 189 → 203 | Haiku: 361 in / 78 out, stored through 2 messages |
+
+For short turns the 78-token summary was no smaller than the two messages it
+replaced (actual agent input tokens 1,867 → 1,959 → 2,070 across the three
+turns are dominated by the system prompt and tool schemas). Compression only
+pays when older turns are long, so the node now keeps older text verbatim,
+without a model call, whenever it is within the 1,200-character summary cap;
+longer histories are summarised once and the summary is extended, not
+regenerated, on later turns. A second attempt with ~830-character turns did
+not reach a third completed turn because the agent's `ask_user` question
+exceeded its schema length twice (`string_too_long`, pre-existing, unrelated
+to this stage), so no long-turn saving figure is recorded yet.

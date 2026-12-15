@@ -17,6 +17,7 @@ PROMPT_PLACEHOLDERS = {
     ),
     "image_extract": ("{{car}}",),
     "topic_check": (),
+    "history_summary": (),
     "safety_judge": (
         "{{user_messages}}",
         "{{image_extraction}}",
@@ -35,7 +36,9 @@ class Prompt:
 
 def load_prompt(name: str) -> Prompt:
     match = re.fullmatch(
-        r"(diagnosis|image_extract|safety_judge|topic_check)_(v[1-9]\d*)\.md", name
+        r"(diagnosis|image_extract|safety_judge|topic_check|history_summary)"
+        r"_(v[1-9]\d*)\.md",
+        name,
     )
     if match is None:
         raise ValueError(f"Invalid prompt filename: {name}")

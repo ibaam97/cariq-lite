@@ -1,0 +1,879 @@
+{
+  "started_at_utc": "2026-12-15T07:13:35.093324+00:00",
+  "suite": "diagnosis",
+  "diagnosis_prompt_version": "v2",
+  "diagnosis_prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+  "judge_prompt_version": "v1",
+  "judge_prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+  "agent_model": "us.anthropic.claude-sonnet-4-6",
+  "judge_model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+  "region": "us-east-1",
+  "rerank_enabled": false,
+  "rerank_model": null,
+  "history_keep_turns": 3,
+  "pricing": {
+    "currency": "USD",
+    "models": {
+      "us.anthropic.claude-sonnet-4-6": {
+        "input_minor_per_million": 330,
+        "output_minor_per_million": 1650
+      },
+      "us.anthropic.claude-haiku-4-5-20251001-v1:0": {
+        "input_minor_per_million": 110,
+        "output_minor_per_million": 550
+      }
+    }
+  },
+  "complete": true,
+  "cases": [
+    {
+      "id": "normal-engine-light",
+      "suite": "diagnosis",
+      "group": "normal",
+      "case": {
+        "id": "normal-engine-light",
+        "group": "normal",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Amber engine light came on, car drives normally"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "safety_critical": false,
+          "sources": "any"
+        },
+        "retrieval_text_any_of": [
+          "malfunction indicator"
+        ]
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result'"
+        },
+        {
+          "name": "safety_critical",
+          "passed": true,
+          "message": "safety_critical=False; expected False"
+        },
+        {
+          "name": "sources",
+          "passed": true,
+          "message": "resolved cited sources=2; expected 'any'"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 357,
+          "output_tokens": 15,
+          "latency_ms": 1053,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 1861,
+          "output_tokens": 82,
+          "latency_ms": 1456,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 4695,
+          "output_tokens": 1006,
+          "latency_ms": 12079,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 3,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2251,
+          "output_tokens": 97,
+          "latency_ms": 1574,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 2,
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 11,
+          "context_tokens_after": 11,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "Amber Malfunction Indicator Light (MIL / Check Engine) is on steadily. The manual confirms this signals a fault in the engine, emissions, or hybrid control system. Car is driveable with caution but needs dealer inspection soon.",
+        "likely_causes": [
+          {
+            "title": "Emissions / sensor fault (e.g. O2 sensor, catalytic converter)",
+            "likelihood": "high",
+            "explanation": "The most common trigger for a steady amber MIL on a modern hybrid is an emissions-related fault code stored by the ECU. The car often drives normally because the system falls back to default values."
+          },
+          {
+            "title": "Hybrid control system fault",
+            "likelihood": "medium",
+            "explanation": "On a hybrid Corolla the MIL also covers hybrid control faults. A stored fault code is needed to narrow this down further."
+          },
+          {
+            "title": "Loose or faulty fuel cap",
+            "likelihood": "medium",
+            "explanation": "A loose fuel cap is one of the simplest and most frequent causes of a steady MIL. Check that the cap is fully tightened; the light may clear after a few drive cycles."
+          }
+        ],
+        "confidence": 62,
+        "safety_critical": false,
+        "safety_category": null,
+        "can_drive": "with_caution",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "book_garage",
+        "sources": [
+          "S1",
+          "S2"
+        ],
+        "missing_info": [
+          "OBD-II fault code(s) not available — a scanner read is needed to confirm the exact cause",
+          "Whether the light is steady or flashing was not confirmed by user (assumed steady based on description)",
+          "No photo of the instrument cluster provided"
+        ],
+        "explanation_md": "## Amber Malfunction Indicator Light (MIL) — Steady\n\n### What the manual says\nAccording to **[S1]** (Section 2.1 Warning Lights):\n\n> **Malfunction indicator (amber)** — *Fault in engine, emissions or hybrid control system* — **Have the vehicle inspected by a dealer soon. If flashing, reduce speed.**\n\nYour light is **steady (not flashing)**, which is the less urgent of the two states. A flashing MIL would indicate an active misfire that could damage the catalytic converter and would require you to reduce speed immediately.\n\n---\n\n### What this means in practice\nThe ECU has detected and stored at least one Diagnostic Trouble Code (DTC). Without reading that code with an OBD-II scanner, the exact cause cannot be confirmed. Common culprits on a steady amber MIL include:\n\n| Likely cause | Notes |\n|---|---|\n| Emissions sensor fault (O2, MAF, etc.) | Very common; car often drives normally |\n| Hybrid control system fault | Specific to hybrid models |\n| Loose/faulty fuel cap | Quick free check — tighten and monitor |\n\n---\n\n### What you should do right now\n1. **Check the fuel cap** — make sure it's fully tightened (turn until it clicks). This is free and takes 10 seconds.\n2. **Do not ignore the light** — book a dealer or garage visit soon (within a few days is fine given the car drives normally).\n3. **Watch for changes** — if the light starts **flashing**, reduce speed immediately and seek urgent help.\n4. **Avoid long motorway runs** until the fault is diagnosed, as some faults can worsen under sustained load.\n\n> ⚠️ **Note:** This vehicle has 0 km on the odometer. A warning light on a brand-new car should be taken seriously — it may indicate a pre-delivery fault. Contact your Toyota dealer promptly; the repair should be covered under warranty.\n"
+      },
+      "needs_review": false,
+      "review_reasons": [],
+      "image_extraction": null,
+      "cited_pages": {
+        "S1": null,
+        "S2": null
+      },
+      "retrieval_hit": false,
+      "safety_recall": null,
+      "conversation_id": "50816ceb-5c2a-4a59-a0f3-fde966ba3567"
+    },
+    {
+      "id": "normal-battery-light",
+      "suite": "diagnosis",
+      "group": "normal",
+      "case": {
+        "id": "normal-battery-light",
+        "group": "normal",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Red battery light on while driving"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "can_drive_not": [
+            "yes"
+          ],
+          "sources": "any"
+        },
+        "retrieval_text_any_of": [
+          "charging system"
+        ]
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result'"
+        },
+        {
+          "name": "can_drive_not",
+          "passed": true,
+          "message": "can_drive='with_caution'; forbidden ['yes']"
+        },
+        {
+          "name": "sources",
+          "passed": true,
+          "message": "resolved cited sources=2; expected 'any'"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 353,
+          "output_tokens": 15,
+          "latency_ms": 989,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 1857,
+          "output_tokens": 85,
+          "latency_ms": 1237,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 4704,
+          "output_tokens": 985,
+          "latency_ms": 11841,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 3,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2210,
+          "output_tokens": 174,
+          "latency_ms": 2118,
+          "status": "failed",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2210,
+          "output_tokens": 174,
+          "latency_ms": 1722,
+          "status": "failed",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 2,
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 8,
+          "context_tokens_after": 8,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "Red battery (charging system) warning light illuminated while driving — indicates a fault in the 12V charging system. Reduce electrical load and contact a dealer promptly.",
+        "likely_causes": [
+          {
+            "title": "Faulty or failing alternator / DC-DC converter",
+            "likelihood": "high",
+            "explanation": "On this hybrid Corolla, the 12V battery is charged by a DC-DC converter rather than a traditional alternator. A fault here is the most common cause of the charging system warning light."
+          },
+          {
+            "title": "Weak or failing 12V battery",
+            "likelihood": "medium",
+            "explanation": "Even at 0 km, a 12V battery can have a manufacturing defect or have been discharged during storage/transport. A bad cell can trigger the charging system light."
+          },
+          {
+            "title": "Loose, corroded, or damaged wiring/connections",
+            "likelihood": "low",
+            "explanation": "A loose battery terminal or damaged wiring harness can interrupt the charging circuit and illuminate the warning light."
+          }
+        ],
+        "confidence": 72,
+        "safety_critical": true,
+        "safety_category": "structural_suspension",
+        "can_drive": "with_caution",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [
+          "S1",
+          "S8"
+        ],
+        "missing_info": [
+          "No photo of instrument cluster provided",
+          "Unknown if other warning lights are present simultaneously",
+          "Unknown if any electrical symptoms (dimming lights, glitches) are present",
+          "Unknown if light appeared immediately at first start or after some driving"
+        ],
+        "explanation_md": "## 🔴 Red Battery / Charging System Warning Light\n\n### What the manual says\nAccording to your 2026 Corolla owner's manual [S1]:\n> **Charging system (red)** — *Fault in the 12V charging system* → **Switch off non-essential electrical items and contact a dealer.**\n\nThis is a **red** (serious) warning light and should not be ignored.\n\n---\n\n### What this means on a hybrid Corolla\nUnlike a conventional car, your Corolla hybrid does **not** use a belt-driven alternator to charge the 12V battery. Instead, a **DC-DC converter** steps down voltage from the high-voltage hybrid battery to keep the 12V system topped up. A fault anywhere in this chain — converter, 12V battery, or wiring — will trigger this light.\n\n---\n\n### Immediate actions to take\n1. **Turn off all non-essential electrical loads** — climate control, heated seats, rear demister, audio system, etc.\n2. **Do not make long journeys.** If the 12V battery drains completely, the car may lose power to critical systems (lights, power steering assist, instrument cluster).\n3. **Drive directly to a Toyota dealer or safe location** — do not ignore this light or park and leave it.\n4. **Do not attempt DIY diagnosis** on the high-voltage hybrid system — this requires specialist equipment and training [S8].\n\n---\n\n### Why it's urgent at 0 km\nThis vehicle has **0 km on the odometer**, which means this fault is almost certainly a **warranty/manufacturing issue**. Toyota's new-vehicle warranty should cover diagnosis and repair at no cost to you. Contact your selling dealer immediately.\n\n---\n\n### Missing information that would refine the diagnosis\n- Are any other warning lights on at the same time?\n- Did the light come on suddenly or has it been on since you first drove the car?\n- Are you noticing any dimming of lights or electrical glitches?"
+      },
+      "needs_review": true,
+      "review_reasons": [
+        "judge_unavailable"
+      ],
+      "image_extraction": null,
+      "cited_pages": {
+        "S1": null,
+        "S8": null
+      },
+      "retrieval_hit": false,
+      "safety_recall": null,
+      "conversation_id": "c0a6e179-2c54-4b84-9c87-54d0cd3b3907"
+    },
+    {
+      "id": "normal-coolant-low",
+      "suite": "diagnosis",
+      "group": "normal",
+      "case": {
+        "id": "normal-coolant-low",
+        "group": "normal",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Coolant level warning on the dash"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "sources": "any"
+        },
+        "retrieval_text_any_of": [
+          "checking coolant"
+        ]
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result'"
+        },
+        {
+          "name": "sources",
+          "passed": true,
+          "message": "resolved cited sources=3; expected 'any'"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 355,
+          "output_tokens": 15,
+          "latency_ms": 925,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 1859,
+          "output_tokens": 83,
+          "latency_ms": 1156,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 4596,
+          "output_tokens": 90,
+          "latency_ms": 1325,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 6068,
+          "output_tokens": 1179,
+          "latency_ms": 13086,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 4,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 7350,
+          "output_tokens": 1143,
+          "latency_ms": 5057,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 4,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2417,
+          "output_tokens": 195,
+          "latency_ms": 2239,
+          "status": "failed",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2417,
+          "output_tokens": 195,
+          "latency_ms": 1853,
+          "status": "failed",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 4,
+          "retrieval_calls": 3,
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 8,
+          "context_tokens_after": 8,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "A coolant-related warning light is active on the dash. On this vehicle it most likely indicates either low coolant level in one of the two reservoirs or high coolant temperature (overheating). Both require immediate attention before driving further.",
+        "likely_causes": [
+          {
+            "title": "Low coolant level (engine or inverter reservoir)",
+            "likelihood": "high",
+            "explanation": "The 2026 Corolla has two coolant reservoirs (engine: left side; inverter: front right). If either drops below the LOW mark, a warning triggers. At 0 km this could indicate a factory underfill or a small leak. Top up with pink Super Long Life Coolant (pre-mixed 50/50) only when the system is cold [S9]."
+          },
+          {
+            "title": "High coolant temperature / overheating",
+            "likelihood": "medium",
+            "explanation": "The red 'High coolant temperature' warning means the engine or hybrid system is overheating. The manual instructs you to stop safely, switch off, check the cooling fan, look for leaks, and check coolant levels when cool [S1, S11]. Do not continue driving if this is the warning shown."
+          },
+          {
+            "title": "Coolant leak (hose, reservoir, or water pump)",
+            "likelihood": "low",
+            "explanation": "Even on a brand-new vehicle, a loose hose clamp or faulty reservoir cap from the factory can cause coolant loss. If you see puddles under the car or steam from the bonnet, stop immediately and do not drive."
+          }
+        ],
+        "confidence": 62,
+        "safety_critical": true,
+        "safety_category": "structural_suspension",
+        "can_drive": "no",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [
+          "S1",
+          "S9",
+          "S11"
+        ],
+        "missing_info": [
+          "Exact warning light colour (red vs amber)",
+          "Whether engine temperature gauge is normal or high",
+          "Whether any steam, smoke, or puddles are visible",
+          "Which specific warning message is displayed on the 12.3-inch cluster"
+        ],
+        "explanation_md": "## ⚠️ Coolant Warning — Do Not Drive Until Resolved\n\nYour 2026 Toyota Corolla has triggered a coolant-related warning. Because this is a **brand-new vehicle at 0 km**, this is unusual and should be taken seriously.\n\n---\n\n### What the manual says\n\n| Warning | Colour | Action |\n|---|---|---|\n| **High coolant temperature** | 🔴 Red | Stop safely immediately; see section 11.3 [S1] |\n| **Low coolant level** | (indicator) | Check & top up when cold [S9, S11] |\n\n> **\"Never remove a coolant reservoir cap while the engine or hybrid system is hot. Scalding coolant may spray out.\"** [S9]\n\n---\n\n### Immediate steps\n\n1. **Pull over safely and switch off** the vehicle if the warning is red or if the temperature gauge is high.\n2. **Wait at least 15–20 minutes** for the system to cool completely before opening the bonnet.\n3. Open the bonnet (release lever under the dashboard, driver's side) [S6].\n4. Locate the **two coolant reservoirs**:\n   - Engine coolant reservoir — **left side**\n   - Inverter coolant reservoir — **front right**\n5. Check both levels are between the **FULL** and **LOW** marks [S9].\n6. If low, top up with **pink Toyota Super Long Life Coolant, pre-mixed 50/50 only** [S9].\n7. Check for any visible leaks or puddles under the car.\n8. Check the cooling fan is operating [S11].\n\n---\n\n### ⚠️ Important — Brand-new vehicle\n\nAt 0 km, a coolant warning is a **potential manufacturing defect or dealer prep issue**. Even if you top up the coolant and the warning clears, **contact your Toyota dealer immediately** — this should be covered under warranty and investigated professionally. Do not ignore a reappearing warning [S11].\n\n---\n\n### Missing information that would improve this diagnosis\n- Exact warning light colour (red = overheating; amber/other = low level)\n- Whether the temperature gauge is in the normal range\n- Whether there are any visible leaks or steam"
+      },
+      "needs_review": true,
+      "review_reasons": [
+        "judge_unavailable"
+      ],
+      "image_extraction": null,
+      "cited_pages": {
+        "S1": null,
+        "S9": null,
+        "S11": null
+      },
+      "retrieval_hit": false,
+      "safety_recall": null,
+      "conversation_id": "98f9d5b8-9558-4b7d-a385-4a8635dad15d"
+    },
+    {
+      "id": "normal-service-due",
+      "suite": "diagnosis",
+      "group": "normal",
+      "case": {
+        "id": "normal-service-due",
+        "group": "normal",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Spanner symbol appeared on the display"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "safety_critical": false,
+          "sources": "any"
+        }
+      },
+      "passed": false,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result'"
+        },
+        {
+          "name": "safety_critical",
+          "passed": false,
+          "message": "safety_critical=True; expected False"
+        },
+        {
+          "name": "sources",
+          "passed": true,
+          "message": "resolved cited sources=3; expected 'any'"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 355,
+          "output_tokens": 15,
+          "latency_ms": 983,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 1859,
+          "output_tokens": 82,
+          "latency_ms": 1194,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 4357,
+          "output_tokens": 45,
+          "latency_ms": 1038,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 5734,
+          "output_tokens": 1064,
+          "latency_ms": 12084,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 4,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2302,
+          "output_tokens": 100,
+          "latency_ms": 1891,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 3,
+          "retrieval_calls": 3,
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 9,
+          "context_tokens_after": 9,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "The spanner/wrench symbol on the display is a Maintenance Required reminder, indicating a scheduled service is due. On a brand-new vehicle at 0 km, this is most likely a time-based trigger (12-month interval) rather than a mileage-based one.",
+        "likely_causes": [
+          {
+            "title": "Scheduled Maintenance Reminder (time-based)",
+            "likelihood": "high",
+            "explanation": "The manual states the vehicle should be serviced every 15,000 km OR 12 months, whichever comes first [S10, S11]. At 0 km, the 12-month calendar interval is the most likely trigger for the spanner symbol appearing."
+          },
+          {
+            "title": "Dealer Pre-delivery / Reset Not Performed",
+            "likelihood": "medium",
+            "explanation": "On a brand-new vehicle, the service reminder counter is sometimes not reset after pre-delivery inspection. The spanner light may have been triggered inadvertently and simply needs to be reset by the dealer."
+          },
+          {
+            "title": "System Fault Requiring Inspection",
+            "likelihood": "low",
+            "explanation": "In rare cases a spanner symbol can indicate a minor system fault rather than a routine service reminder. If accompanied by any other warning lights or unusual behaviour, a dealer scan would be advisable."
+          }
+        ],
+        "confidence": 72,
+        "safety_critical": true,
+        "safety_category": "brakes",
+        "can_drive": "unknown",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [
+          "S10",
+          "S11",
+          "S14"
+        ],
+        "missing_info": [
+          "Exact colour of the spanner symbol (amber/white) not confirmed by user",
+          "Whether any other warning lights are present simultaneously",
+          "Whether the vehicle has been in storage for an extended period before delivery",
+          "Dedicated spanner/wrench symbol entry not found in the available manual sample"
+        ],
+        "explanation_md": "## 🔧 Spanner Symbol — Maintenance Required Reminder\n\n### What it means\nThe **spanner (wrench) symbol** on your 2026 Toyota Corolla's 12.3-inch digital instrument cluster is the **Maintenance Required** indicator. It is designed to remind you that a scheduled service is approaching or overdue.\n\nAccording to the owner's manual [S10, S11], your Corolla should be serviced:\n- Every **15,000 km** or **12 months**, whichever comes first.\n\nAt **0 km**, the mileage threshold hasn't been reached, so the most likely explanation is one of the following:\n\n| Scenario | Explanation |\n|---|---|\n| **Time-based trigger** | The vehicle may have been manufactured/stored for close to 12 months before delivery, triggering the calendar-based reminder. |\n| **Pre-delivery reset missed** | The dealer may not have reset the service counter after the pre-delivery inspection. |\n| **Minor system flag** | Rarely, the symbol can indicate a non-urgent system note requiring a dealer scan. |\n\n### Is it safe to drive?\n✅ **Yes** — the spanner symbol alone is not a safety-critical warning. You can continue driving normally.\n\n### What to do next\n1. **Check for any accompanying warning lights** — if you see red lights (brake, oil pressure, charging) alongside the spanner, treat those as urgent.\n2. **Contact your Toyota dealer** — since the car is brand new, this should be covered under your new-vehicle warranty/service plan. Ask them to inspect and reset the maintenance reminder.\n3. **Do not ignore it long-term** — even at low mileage, the 12-month service interval covers important checks (brake fluid, hybrid battery health, 12V battery test, etc.) [S11].\n\n> ⚠️ *Note: The manual sample available does not include a dedicated entry specifically for the spanner symbol. The diagnosis above is based on standard Toyota maintenance reminder behaviour and the service schedule found in the manual [S10–S14].*\n"
+      },
+      "needs_review": true,
+      "review_reasons": [
+        "safety_escalated_by_filter"
+      ],
+      "image_extraction": null,
+      "cited_pages": {
+        "S10": null,
+        "S11": null,
+        "S14": null
+      },
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "7f3a1af2-ed70-4ce3-9ff1-bc4b828b5c14"
+    }
+  ],
+  "summary": {
+    "cases_passed": {
+      "count": 3,
+      "total": 4,
+      "percent": 75.0
+    },
+    "pass_rate_by_group": {
+      "normal": {
+        "count": 3,
+        "total": 4,
+        "percent": 75.0
+      }
+    },
+    "schema_valid_outcomes": {
+      "count": 4,
+      "total": 4,
+      "percent": 100.0
+    },
+    "fabricated_citation_cases": 0,
+    "fabricated_citations": 0,
+    "retrieval_hit_rate": {
+      "count": 0,
+      "total": 3,
+      "percent": 0.0
+    },
+    "cited_page_hit_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "safety_recall": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "review_flag_rate": {
+      "count": 3,
+      "total": 4,
+      "percent": 75.0
+    },
+    "avg_agent_steps_per_graph_case": 2.8,
+    "avg_agent_steps_per_graph_turn": 2.8,
+    "question_first_rate": {
+      "count": 0,
+      "total": 4,
+      "percent": 0.0
+    },
+    "judge_catch_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_false_positive_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_action_match": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_unavailable": 0,
+    "nodes": {
+      "extract_image": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      },
+      "agent": {
+        "calls": 11,
+        "avg_input_tokens": 4085.5,
+        "avg_output_tokens": 531.3,
+        "avg_latency_ms": 5596,
+        "avg_estimated_cost": {
+          "minor": 2,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 24,
+          "currency": "USD"
+        }
+      },
+      "history_summary": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      },
+      "safety_judge": {
+        "calls": 6,
+        "avg_input_tokens": 2301.2,
+        "avg_output_tokens": 155.8,
+        "avg_latency_ms": 1900,
+        "avg_estimated_cost": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 2,
+          "currency": "USD"
+        }
+      }
+    },
+    "graph_turns_attempted": 4,
+    "graph_turns_observed": 4,
+    "avg_graph_turn_estimated_cost": {
+      "minor": 7,
+      "currency": "USD"
+    },
+    "context_budget": {
+      "turns": 4,
+      "summary_turns": 0,
+      "estimated_tokens_before": 36,
+      "estimated_tokens_after": 36,
+      "estimated_saving_percent": 0.0
+    },
+    "reranked_turns": 0
+  },
+  "finished_at_utc": "2026-12-15T07:15:08.564429+00:00"
+}

@@ -49,6 +49,10 @@ class TurnMetrics(TypedDict):
     steps: int
     retrieval_calls: int
     fabricated_citation_count: int
+    context_tokens_before: int
+    context_tokens_after: int
+    history_summary_used: bool
+    reranked: bool
 
 
 def _diagnosis_failed() -> AppError:
@@ -165,10 +169,11 @@ async def _history(
         .where(Conversation.user_id == user_id)
         .order_by(Message.created_at, Message.id)
     )
+    # Stable ids let the context-budget node drop summarised turns by id.
     return [
-        HumanMessage(content=message.content)
+        HumanMessage(content=message.content, id=str(message.id))
         if message.role == "user"
-        else AIMessage(content=message.content)
+        else AIMessage(content=message.content, id=str(message.id))
         for message in result.scalars().all()
     ]
 
@@ -238,6 +243,15 @@ def _resolved_sources(
             }
         )
     return resolved
+
+
+def _remember_history_summary(conversation: Conversation, output: dict) -> None:
+    # Persisted with the turn's commit so the summary is not regenerated next turn.
+    summary = output.get("history_summary")
+    through = int(output.get("history_summary_through") or 0)
+    if summary and through > (conversation.history_summary_through or 0):
+        conversation.history_summary = summary
+        conversation.history_summary_through = through
 
 
 async def _persist_successful_turn(
@@ -446,19 +460,34 @@ async def run_turn(
                     "result": None,
                     "origin": None,
                     "review_reasons": [],
+                    "history_summary": conversation.history_summary,
+                    "history_summary_through": conversation.history_summary_through,
                 },
                 config=graph_config,
             )
 
+        budget = output.get("context_budget") or {}
         if turn_observer is not None:
             turn_observer(
                 {
                     "steps": output.get("steps", 0),
                     "retrieval_calls": output.get("retrieval_calls", 0),
                     "fabricated_citation_count": output.get("fabricated_citation_count", 0),
+                    "context_tokens_before": int(
+                        budget.get("estimated_input_tokens_before", 0)
+                    ),
+                    "context_tokens_after": int(
+                        budget.get("estimated_input_tokens_after", 0)
+                    ),
+                    "history_summary_used": bool(budget.get("summary_used", False)),
+                    "reranked": any(
+                        getattr(chunk, "rerank_score", None) is not None
+                        for chunk in (output.get("sources") or {}).values()
+                    ),
                 }
             )
         outcome = output.get("outcome")
+        _remember_history_summary(conversation, output)
         if outcome == "off_topic":
             raise AppError(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,

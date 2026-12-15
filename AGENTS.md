@@ -34,7 +34,7 @@ backend/          FastAPI app (Python 3.12, uv)
     core/         config, security (JWT), db engine, LLMProvider, logging, llm_pricing
   alembic/
   tests/
-prompts/          versioned prompt files (diagnosis_v1.md, image_extract_v1.md, safety_judge_v1.md, topic_check_v1.md)
+prompts/          versioned prompt files (diagnosis_v1.md, image_extract_v1.md, safety_judge_v1.md, topic_check_v1.md, history_summary_v1.md)
 evals/            eval cases (jsonl) + runner; imports from backend/app, never the reverse
 frontend/         React + Vite + TypeScript
 infra/            Terraform (written per stage, applied only at the end — see Terraform rules)
@@ -73,7 +73,8 @@ docker-compose.yml  local: api + postgres:16
 - `documents` (id, user_id, car_id FK cascade, s3_key, filename,
   status `pending|ready|failed`, ingestion_job_id, error, created_at)
 - `conversations` (id, user_id, car_id, status `active|complete|closed`,
-  prompt_version, prompt_hash, created_at)
+  prompt_version, prompt_hash, history_summary nullable,
+  history_summary_through int, created_at)
 - `messages` (id, conversation_id, role `user|assistant`, content,
   image_s3_key nullable, image_extraction jsonb nullable, created_at) — append-only
 - `diagnosis_results` (id, conversation_id, result jsonb, sources jsonb,
@@ -122,14 +123,16 @@ Money is integer minor units (pence/cents) + a `currency` field. Never floats.
 ## Agent architecture (LangGraph)
 
 ```
-START → topic_check → extract_image (skip if no image)
+START → topic_check → summarise_history → extract_image (skip if no image)
       → agent ⇄ tools   (conditional edge; max 5 steps)
       → validate → citation_check → safety_filter → safety_judge → review_flags → END
 ```
 
 **Tools:**
-- `search_manual(query: str)` — Bedrock KB `Retrieve` with metadata filter
-  `car_id = <from config>`. Returns chunks with id, text, source, page (if present).
+- `search_manual(query: str)` — Bedrock KB `Retrieve` (10 candidates) with
+  metadata filter `car_id = <from config>`; with `RERANK_ENABLED` Bedrock Rerank
+  keeps the top 4 (any error → retrieval order), else top 5 by score. Returns
+  chunks with id, text, source, page (if present).
 - `ask_user(question: str)` — TERMINAL. Ends the turn with a clarifying question.
 - `submit_diagnosis(result: DiagnosisResult)` — TERMINAL. Input schema is the
   Pydantic model.
@@ -151,6 +154,20 @@ START → topic_check → extract_image (skip if no image)
   the server and deduped by KB chunk id; the server holds the S-id → chunk map.
 - Tool transcripts are not persisted; each turn rebuilds context from stored
   user/assistant text only.
+- `summarise_history` keeps the last `HISTORY_KEEP_TURNS` pairs verbatim and
+  folds older turns into one summary from a cheap model (`history_summary_v1.md`,
+  logged to `llm_calls`). The summary and covered-message count are stored on
+  the conversation and extended, never regenerated; it is appended to the
+  rendered diagnosis prompt (static hash unchanged). Older text within the
+  summary cap stays verbatim (no call). Summariser failure keeps verbatim
+  history. Log estimated input tokens before/after per turn.
+- `summarise_history` keeps the last `HISTORY_KEEP_TURNS` pairs verbatim and
+  folds older turns into one summary from a cheap model (`history_summary_v1.md`,
+  logged to `llm_calls`). The summary and covered-message count are stored on
+  the conversation and extended, never regenerated; it is appended to the
+  rendered diagnosis prompt (static hash unchanged). Older text within the
+  summary cap stays verbatim (no call). Summariser failure keeps verbatim
+  history. Log estimated input tokens before/after per turn.
 - State tracks every retrieved chunk id. `citation_check` strips any cited
   source id not in that set and adds a review reason `fabricated_citation`.
 - Image extraction is a separate node/call returning a validated
@@ -240,6 +257,10 @@ Terraform in `infra/` is written **incrementally, one stage at a time**, and is
 | 4–5 | none |
 | 6 | frontend bucket, CloudFront (OAC) + `/api/*` behaviour to EC2 origin |
 | 7 | ECR API images, ECS Fargate service behind an ALB (CloudFront-only ingress), PostgreSQL-only EC2 host (SSM, no SSH), task/instance IAM, secrets container, log group |
+| 10 | `rerank_enabled` gate: `bedrock:Rerank` + `InvokeModel` on the reranker model ARN, `RERANK_*` task env |
+| 11 | `langsmith_tracing` on by default (key name only; value via CLI), structured-log docs |
+| 10 | `rerank_enabled` gate: `bedrock:Rerank` + `InvokeModel` on the reranker model ARN, `RERANK_*` task env |
+| 11 | `langsmith_tracing` on by default (key name only; value via CLI), structured-log docs |
 
 ---
 
@@ -257,6 +278,20 @@ Terraform in `infra/` is written **incrementally, one stage at a time**, and is
 7. Deploy: use the documented `dev-` console path for the demo, write and
    validate Terraform stage 7 without applying it unless explicitly approved,
    then run the deployment smoke tests and document costs + cleanup.
+10. Context: history summary budget (stored per conversation), Bedrock Rerank
+    behind `RERANK_ENABLED` with fail-safe fallback, `--rerank on|off` eval
+    comparison in `evals/RESULTS.md`. TF stage 10.
+11. Observability: LangSmith tracing in prod via Secrets Manager with runs
+    tagged by conversation_id/prompt_version/node (ids only, never user
+    content), structured JSON logs with a `request_id` equal to the LangSmith
+    trace id, metrics SQL views (`metrics_*`) documented in the README.
+10. Context: history summary budget (stored per conversation), Bedrock Rerank
+    behind `RERANK_ENABLED` with fail-safe fallback, `--rerank on|off` eval
+    comparison in `evals/RESULTS.md`. TF stage 10.
+11. Observability: LangSmith tracing in prod via Secrets Manager with runs
+    tagged by conversation_id/prompt_version/node (ids only, never user
+    content), structured JSON logs with a `request_id` equal to the LangSmith
+    trace id, metrics SQL views (`metrics_*`) documented in the README.
 
 ## Out of scope — do not build
 

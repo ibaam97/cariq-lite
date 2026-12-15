@@ -9,3 +9,7 @@ BEDROCK_IMAGE_MODEL_ID=eu.anthropic.claude-haiku-4-5-20251001-v1:0
 BEDROCK_TOPIC_MODEL_ID=eu.anthropic.claude-haiku-4-5-20251001-v1:0
 RETRIEVAL_MIN_SCORE=0.4
 DIAGNOSIS_PROMPT_VERSION=v1
+# Optional: rerank Knowledge Base results with Bedrock Rerank (stage 10).
+# Cohere Rerank 3.5 is offered in us-east-1; use RERANK_REGION=eu-central-1 from eu-west-1.
+RERANK_ENABLED=false
+RERANK_MODEL_ID=cohere.rerank-v3-5:0

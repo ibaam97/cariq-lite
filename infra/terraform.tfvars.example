@@ -19,3 +19,10 @@ topic_model_id     = "eu.anthropic.claude-<haiku-model-id>"
 # github_repository           = "<owner>/<repo>"
 # github_oidc_subject_ids     = { owner_id = "<owner-id>", repository_id = "<repository-id>" }
 # create_github_oidc_provider = true
+
+# Stage 10: Bedrock Rerank for retrieved manual chunks. Enable Cohere Rerank 3.5
+# model access in the rerank region first. eu-west-1 has no reranker, so point
+# rerank_region at eu-central-1 or set rerank_enabled = false.
+# rerank_enabled = true
+# rerank_model_id = "cohere.rerank-v3-5:0"
+# rerank_region   = "eu-central-1"

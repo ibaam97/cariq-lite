@@ -70,6 +70,29 @@ variable "topic_model_id" {
   type        = string
 }
 
+variable "rerank_enabled" {
+  description = "Rerank Knowledge Base results with a Bedrock reranker before the agent sees them (RERANK_ENABLED). Off by default because var.region (eu-west-1) offers no reranker; set rerank_region when enabling. Any rerank error falls back to retrieval order."
+  type        = bool
+  default     = false
+}
+
+variable "rerank_model_id" {
+  description = "Bedrock reranker foundation model id. Cohere Rerank 3.5 is offered in us-east-1, us-west-2, eu-central-1, ca-central-1 and ap-northeast-1; Amazon Rerank 1.0 is not offered in us-east-1."
+  type        = string
+  default     = "cohere.rerank-v3-5:0"
+
+  validation {
+    condition     = can(regex("^(cohere\\.rerank-v3-5:0|amazon\\.rerank-v1:0)$", var.rerank_model_id))
+    error_message = "rerank_model_id must be cohere.rerank-v3-5:0 or amazon.rerank-v1:0."
+  }
+}
+
+variable "rerank_region" {
+  description = "Region used for the Rerank API when var.region does not offer the reranker (e.g. eu-central-1 for an eu-west-1 stack). Null uses var.region."
+  type        = string
+  default     = null
+}
+
 variable "langsmith_tracing" {
   description = "Send LangChain/LangGraph traces to LangSmith. Requires a langsmith_api_key field in the app secret before the next deploy."
   type        = bool

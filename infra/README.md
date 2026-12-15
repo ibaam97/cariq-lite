@@ -132,6 +132,21 @@ disable and delete.
   distribution. Set `create_github_oidc_provider = false` if the account
   already has the GitHub OIDC provider.
 
+### Stage 10
+- Optional Bedrock Rerank for retrieved manual chunks, gated by
+  `rerank_enabled` (default `false`). When enabled, the app policy gains
+  `bedrock:Rerank` (the action has no resource type, so `"*"`) and
+  `bedrock:InvokeModel` on the single reranker foundation-model ARN in
+  `rerank_region`, and the API task receives `RERANK_ENABLED`,
+  `RERANK_MODEL_ID` and `RERANK_REGION`.
+- `var.region` defaults to eu-west-1, which offers no reranker; set
+  `rerank_region = "eu-central-1"` (or deploy in us-east-1/us-west-2) and
+  enable Cohere Rerank 3.5 model access in that region before turning it on.
+  Rerank failures fall back to retrieval order, so a misconfigured region
+  degrades quality, not availability.
+- No infrastructure for the history summary: it reuses the topic/judge model
+  and the existing `llm_calls` table (new `history_summary` node rows).
+
 ## Continuous deployment (GitHub Actions)
 
 `.github/workflows/deploy.yml` runs on every push to `master` (merged PRs) and

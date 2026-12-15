@@ -106,7 +106,7 @@ def summarize(records: list[dict[str, Any]], prices: PriceBook | None) -> dict[s
         for call in record.get("llm_calls", []):
             node_calls[call["node"]].append(call)
     nodes: dict[str, dict[str, Any]] = {}
-    for name in ("extract_image", "agent", "safety_judge"):
+    for name in ("extract_image", "agent", "history_summary", "safety_judge"):
         calls = node_calls[name]
         count = len(calls)
         numerators = [cost_numerator(call, prices) for call in calls]
@@ -188,6 +188,24 @@ def summarize(records: list[dict[str, Any]], prices: PriceBook | None) -> dict[s
         "graph_turns_attempted": turns,
         "graph_turns_observed": len(observed_turns),
         "avg_graph_turn_estimated_cost": rounded_cost(graph_cost, prices, turns),
+        "context_budget": _context_budget(observed_turns),
+        "reranked_turns": sum(turn.get("reranked") is True for turn in observed_turns),
+    }
+
+
+def _context_budget(turns: list[dict[str, Any]]) -> dict[str, Any]:
+    # Estimated (chars/4) agent-context tokens; actual usage is in the agent node row.
+    measured = [turn for turn in turns if "context_tokens_before" in turn]
+    before = sum(turn["context_tokens_before"] for turn in measured)
+    after = sum(turn["context_tokens_after"] for turn in measured)
+    return {
+        "turns": len(measured),
+        "summary_turns": sum(turn.get("history_summary_used") is True for turn in measured),
+        "estimated_tokens_before": before,
+        "estimated_tokens_after": after,
+        "estimated_saving_percent": (
+            round(100 * (before - after) / before, 1) if before else None
+        ),
     }
 
 
@@ -240,6 +258,17 @@ def summary_markdown(summary: dict[str, Any]) -> str:
     rows.append(
         ("Average graph-turn estimated cost", _cost_text(summary["avg_graph_turn_estimated_cost"]))
     )
+    budget = summary.get("context_budget") or {}
+    if budget.get("turns"):
+        rows.append(
+            (
+                "Agent context: turns with summary / est. tokens before → after / saving",
+                f"{budget['summary_turns']} of {budget['turns']} / "
+                f"{budget['estimated_tokens_before']} → {budget['estimated_tokens_after']} / "
+                f"{budget['estimated_saving_percent']}%",
+            )
+        )
+    rows.append(("Turns with reranked sources", str(summary.get("reranked_turns", 0))))
     lines = ["| Metric | Value |", "|---|---|"]
     lines.extend(f"| {name} | {value} |" for name, value in rows)
     return "\n".join(lines)

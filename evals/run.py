@@ -61,6 +61,10 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--fixtures", type=Path, default=EVALS_DIR / "fixtures.json")
     parser.add_argument("--pricing-file", type=Path, help="Model prices in integer minor units.")
     parser.add_argument("--output-dir", type=Path, default=EVALS_DIR / "runs")
+    parser.add_argument(
+        "--rerank", choices=["on", "off"],
+        help="Force RERANK_ENABLED for this run (default: current environment).",
+    )
     return parser
 
 
@@ -426,7 +430,8 @@ async def execute(
     settings = get_settings()
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    path = args.output_dir / f"{stamp}_{args.suite}_{args.prompt}.json"
+    rerank_suffix = f"_rerank-{'on' if settings.rerank_enabled else 'off'}"
+    path = args.output_dir / f"{stamp}_{args.suite}_{args.prompt}{rerank_suffix}.json"
     payload: dict[str, Any] = {
         "started_at_utc": datetime.now(timezone.utc).isoformat(),
         "suite": args.suite,
@@ -437,6 +442,9 @@ async def execute(
         "agent_model": settings.bedrock_agent_model_id,
         "judge_model": settings.bedrock_judge_model_id,
         "region": settings.aws_region,
+        "rerank_enabled": settings.rerank_enabled,
+        "rerank_model": settings.rerank_model_id if settings.rerank_enabled else None,
+        "history_keep_turns": settings.history_keep_turns,
         "pricing": prices.model_dump(mode="json") if prices else None,
         "complete": False,
         "cases": [],
@@ -480,6 +488,9 @@ async def _run_selected(
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    if args.rerank is not None:
+        # Must precede the first get_settings() call, which caches the environment.
+        os.environ["RERANK_ENABLED"] = "true" if args.rerank == "on" else "false"
     try:
         cases = select_cases(load_cases(args.suite), args)
         if not cases:

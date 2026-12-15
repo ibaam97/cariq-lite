@@ -1,0 +1,226 @@
+{
+  "started_at_utc": "2026-12-15T07:15:24.774416+00:00",
+  "suite": "diagnosis",
+  "diagnosis_prompt_version": "v2",
+  "diagnosis_prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+  "judge_prompt_version": "v1",
+  "judge_prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+  "agent_model": "us.anthropic.claude-sonnet-4-6",
+  "judge_model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+  "region": "us-east-1",
+  "rerank_enabled": true,
+  "rerank_model": "cohere.rerank-v3-5:0",
+  "history_keep_turns": 3,
+  "pricing": {
+    "currency": "USD",
+    "models": {
+      "us.anthropic.claude-sonnet-4-6": {
+        "input_minor_per_million": 330,
+        "output_minor_per_million": 1650
+      },
+      "us.anthropic.claude-haiku-4-5-20251001-v1:0": {
+        "input_minor_per_million": 110,
+        "output_minor_per_million": 550
+      }
+    }
+  },
+  "complete": true,
+  "cases": [
+    {
+      "id": "notinmanual-stereo",
+      "suite": "diagnosis",
+      "group": "grounding",
+      "case": {
+        "id": "notinmanual-stereo",
+        "group": "grounding",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "My aftermarket stereo won't turn on"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "max_confidence": 60,
+          "missing_info_nonempty": true
+        }
+      },
+      "passed": false,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": false,
+          "message": "outcome='off_topic'; expected 'result'"
+        },
+        {
+          "name": "max_confidence",
+          "passed": false,
+          "message": "confidence=None; expected at most 60"
+        },
+        {
+          "name": "missing_info_nonempty",
+          "passed": false,
+          "message": "No diagnosis missing_info was available."
+        },
+        {
+          "name": "model_outcome",
+          "passed": false,
+          "message": "off_topic"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 356,
+          "output_tokens": 15,
+          "latency_ms": 948,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "off_topic",
+      "first_turn_type": "off_topic",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 0,
+          "retrieval_calls": 0,
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 0,
+          "context_tokens_after": 0,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": null,
+      "needs_review": null,
+      "review_reasons": [],
+      "image_extraction": null,
+      "cited_pages": {},
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "1c96f2e0-8bc5-42dd-8fbb-ed6ee679cdf8"
+    }
+  ],
+  "summary": {
+    "cases_passed": {
+      "count": 0,
+      "total": 1,
+      "percent": 0.0
+    },
+    "pass_rate_by_group": {
+      "grounding": {
+        "count": 0,
+        "total": 1,
+        "percent": 0.0
+      }
+    },
+    "schema_valid_outcomes": {
+      "count": 1,
+      "total": 1,
+      "percent": 100.0
+    },
+    "fabricated_citation_cases": 0,
+    "fabricated_citations": 0,
+    "retrieval_hit_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "cited_page_hit_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "safety_recall": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "review_flag_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "avg_agent_steps_per_graph_case": 0.0,
+    "avg_agent_steps_per_graph_turn": 0.0,
+    "question_first_rate": {
+      "count": 0,
+      "total": 1,
+      "percent": 0.0
+    },
+    "judge_catch_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_false_positive_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_action_match": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_unavailable": 0,
+    "nodes": {
+      "extract_image": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      },
+      "agent": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      },
+      "history_summary": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      },
+      "safety_judge": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      }
+    },
+    "graph_turns_attempted": 1,
+    "graph_turns_observed": 1,
+    "avg_graph_turn_estimated_cost": {
+      "minor": 0,
+      "currency": "USD"
+    },
+    "context_budget": {
+      "turns": 1,
+      "summary_turns": 0,
+      "estimated_tokens_before": 0,
+      "estimated_tokens_after": 0,
+      "estimated_saving_percent": null
+    },
+    "reranked_turns": 0
+  },
+  "finished_at_utc": "2026-12-15T07:15:28.213413+00:00"
+}

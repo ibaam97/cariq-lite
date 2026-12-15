@@ -14,11 +14,12 @@ export function Header() {
       <Link className="brand" to="/cars">
         CarIQ <span>Lite</span>
       </Link>
-      <div className="topbar-actions">
+      <nav className="topbar-actions" aria-label="Account navigation">
+        <Link to="/account">Account</Link>
         <button className="button secondary small" onClick={signOut} type="button">
           Sign out
         </button>
-      </div>
+      </nav>
     </header>
   )
 }

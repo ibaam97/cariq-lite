@@ -154,6 +154,16 @@ def local_preflight(cases: list[Case], fixture_path: Path) -> dict[str, Any]:
     return fixtures
 
 
+def _check_preference_fixture_user(email: str) -> None:
+    from evals.setup_fixtures import DEFAULT_EMAIL
+
+    if email != DEFAULT_EMAIL:
+        raise ValueError(
+            "Preference cases require the dedicated default eval account; "
+            "they change its saved preferences."
+        )
+
+
 async def resource_preflight(cases: list[Case], fixtures: dict[str, Any]) -> None:
     from app.core.aws import aws_session
     from app.core.config import get_settings
@@ -179,8 +189,11 @@ async def resource_preflight(cases: list[Case], fixtures: dict[str, Any]) -> Non
 
     user_id = UUID(fixtures["user_id"])
     async with SessionLocal() as db:
-        if await get_user_by_id(db, user_id) is None:
+        user = await get_user_by_id(db, user_id)
+        if user is None:
             raise ValueError("The evaluation user no longer exists.")
+        if any(case.preferences is not None for case in graph_cases):
+            _check_preference_fixture_user(user.email)
         for car_name in {case.car for case in graph_cases}:
             car_id = UUID(fixtures["cars"][car_name])
             await get_car_or_404(db, user_id, car_id)
@@ -244,7 +257,10 @@ async def _run_graph_case(
         QuestionResponse,
     )
     from app.schemas.diagnosis import DiagnosisResult
+    from app.schemas.preferences import PreferencesUpdate
     from app.services.conversations import create_conversation, get_conversation_or_404, run_turn
+    from app.services.auth import get_user_by_id
+    from app.services.preferences import get_preferences, update_preferences
 
     user_id = UUID(fixtures["user_id"])
     car_id = UUID(fixtures["cars"][case.car])
@@ -262,6 +278,14 @@ async def _run_graph_case(
             )
 
     async with SessionLocal() as db:
+        if case.preferences is not None:
+            user = await get_user_by_id(db, user_id)
+            if user is None:
+                raise ValueError("The evaluation user no longer exists.")
+            _check_preference_fixture_user(user.email)
+            await update_preferences(
+                db, user_id, PreferencesUpdate(**case.preferences.model_dump())
+            )
         conversation = await create_conversation(db, user_id, car_id, prompt_version=prompt_version)
         record["conversation_id"] = str(conversation.id)
         response: dict[str, Any] | None = None
@@ -335,6 +359,10 @@ async def _run_graph_case(
             "review_reasons": diagnosis_record.review_reasons if diagnosis_record else [],
             "image_extraction": image_extraction,
         }
+        if case.preferences is not None:
+            observation["preferences"] = (await get_preferences(db, user_id)).model_dump(
+                mode="json", exclude={"updated_at"}
+            )
         record["assertions"] = _assertions(
             case.expect.model_dump(mode="json", exclude_none=True), observation
         )

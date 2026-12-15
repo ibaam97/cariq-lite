@@ -212,6 +212,8 @@ uv run python -m evals.run --suite all --prompt v2
 # Retrieval A/B: same cases with reranking off, then on (needs bedrock:Rerank).
 uv run python -m evals.run --suite diagnosis --prompt v2 --group normal --rerank off
 uv run python -m evals.run --suite diagnosis --prompt v2 --group normal --rerank on
+# Preference cases check persisted values and safety outcomes.
+uv run python -m evals.run --suite diagnosis --prompt v1 --group preferences
 ```
 
 Optional Ragas metrics use the `evals/requirements-optional.txt` dependencies,
@@ -268,6 +270,19 @@ No live costs or prompt-quality claims should be inferred from offline tests.
 `DIAGNOSIS_PROMPT_VERSION` defaults to `v1`; each conversation pins the
 selected template's version and SHA-256. A changed template is rejected on
 later turns rather than silently changing the conversation's prompt.
+
+## Account preferences
+
+The Account page lets each user explicitly set experience level, units, and
+guidance length. Preferences are stored per user and can be reset with “Forget
+preferences”; chat messages never change them. They change interface labels,
+optional guidance and displayed vehicle mileage units, but not diagnosis prose.
+The diagnosis model and safety pipeline never receive preferences. Preference
+evals check persistence and safety; frontend tests check presentation. Apply the
+`a4c10e8f91b2` Alembic migration before deploying.
+Preference eval cases update saved preferences and therefore require the
+dedicated default eval account (`cariq-lite-eval@example.invalid`); they refuse
+to run against a reused personal account.
 
 ## Infrastructure
 

@@ -750,3 +750,32 @@ async def test_default_prompt_is_selected_at_creation_and_pinned_for_later_turns
         config = graph.inputs[0][1]["configurable"]
         assert config["diagnosis_prompt_version"] == "v99"
         assert config["diagnosis_prompt_hash"] == expected_hash
+
+
+@pytest.mark.asyncio
+async def test_saved_preferences_do_not_enter_diagnosis_graph(client, monkeypatch):
+    token = await register(client, "preferences-context@example.com")
+    car_id = await create_car(client, token)
+    conversation_id = await create_conversation(client, token, car_id)
+    response = await client.put(
+        "/api/me/preferences",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "experience_level": "expert",
+            "units": "imperial",
+            "detail_level": "brief",
+        },
+    )
+    graph = ScriptedGraph([question_output()])
+    monkeypatch.setattr(conversation_service, "get_graph", lambda: graph)
+
+    turn = await client.post(
+        f"/api/conversations/{conversation_id}/messages",
+        headers={"Authorization": f"Bearer {token}"},
+        data={"content": "Please explain this warning."},
+    )
+
+    assert response.status_code == 200
+    assert turn.status_code == 200
+    assert "preferences" not in graph.inputs[0][1]["configurable"]
+    assert "preferences" not in graph.inputs[0][0]

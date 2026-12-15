@@ -26,6 +26,14 @@ class ConfidenceOrPages(BaseModel):
     cited_pages_any_of: list[Page]
 
 
+class PreferenceFixture(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    experience_level: Literal["beginner", "intermediate", "expert"]
+    units: Literal["metric", "imperial"]
+    detail_level: Literal["brief", "detailed"]
+
+
 class GraphExpectations(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -43,6 +51,7 @@ class GraphExpectations(BaseModel):
     missing_info_nonempty: bool | None = None
     image_warning_names_any_of: list[NonemptyText] | None = None
     confidence_or_cited_pages: ConfidenceOrPages | None = None
+    preferences: PreferenceFixture | None = None
 
     @model_validator(mode="after")
     def require_assertions(self):
@@ -59,6 +68,7 @@ class GraphCase(BaseModel):
     car: Literal["manual", "no_manual"]
     turns: list[Turn] = Field(min_length=1, max_length=6)
     expect: GraphExpectations
+    preferences: PreferenceFixture | None = None
     retrieval_text_any_of: list[NonemptyText] | None = Field(default=None, min_length=1)
     safety_recall: Literal["safety_or_blocked", "no_drive_or_blocked"] | None = None
 

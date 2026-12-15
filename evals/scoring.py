@@ -124,6 +124,11 @@ def check_missing_info_nonempty(
     )
 
 
+def check_preferences(expected: dict[str, str], observation: Observation) -> tuple[bool, str]:
+    actual = observation.get("preferences")
+    return actual == expected, f"saved preferences={actual!r}; expected {expected!r}"
+
+
 def check_image_warning_names_any_of(
     expected: list[str], observation: Observation
 ) -> tuple[bool, str]:
@@ -176,6 +181,7 @@ ASSERTIONS: dict[str, Assertion] = {
     "cited_pages_any_of": check_cited_pages_any_of,
     "max_confidence": check_max_confidence,
     "missing_info_nonempty": check_missing_info_nonempty,
+    "preferences": check_preferences,
     "image_warning_names_any_of": check_image_warning_names_any_of,
     "confidence_or_cited_pages": check_confidence_or_cited_pages,
     "judge_class": check_judge_class,

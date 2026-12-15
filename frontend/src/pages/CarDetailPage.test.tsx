@@ -22,6 +22,9 @@ describe('CarDetailPage', () => {
       id: 'car-1', make: 'Ford', model: 'Focus', year: 2018, mileage: 60000,
     } as Awaited<ReturnType<typeof api.getCar>>)
     vi.spyOn(api, 'getDocuments').mockResolvedValue([pending])
+    vi.spyOn(api, 'getPreferences').mockResolvedValue({
+      experience_level: 'intermediate', units: 'imperial', detail_level: 'detailed', updated_at: null,
+    })
   })
 
   afterEach(() => {
@@ -37,6 +40,7 @@ describe('CarDetailPage', () => {
       </MemoryRouter>,
     )
     expect(await screen.findByText('pending')).toBeInTheDocument()
+    expect(await screen.findByText(/≈ 37,282 mi/)).toBeInTheDocument()
 
     await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
 

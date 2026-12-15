@@ -7,6 +7,7 @@ from app.models.llm_call import LLMCall
 from app.models.llm_price import LLMPrice
 from app.models.message import Message
 from app.models.user import User
+from app.models.user_preference import UserPreference
 
 __all__ = [
     "Base",
@@ -18,4 +19,5 @@ __all__ = [
     "LLMPrice",
     "Message",
     "User",
+    "UserPreference",
 ]

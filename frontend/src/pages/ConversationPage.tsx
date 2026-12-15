@@ -12,6 +12,7 @@ import { BlockedCard } from '../components/BlockedCard'
 import { Header } from '../components/Header'
 import { ImageSummary, ResultCard } from '../components/ResultCard'
 import { describeTurnFailure } from './turnFailure'
+import { usePreferences } from '../api/usePreferences'
 
 type ChatEntry = {
   key: string
@@ -46,6 +47,7 @@ function routeCarId(state: unknown): string | null {
 }
 
 export function ConversationPage() {
+  const { preferences, preferencesError } = usePreferences()
   const { conversationId } = useParams()
   const location = useLocation()
   const carId = routeCarId(location.state)
@@ -283,6 +285,7 @@ export function ConversationPage() {
         <h1>Vehicle chat</h1>
       </div>
       {error && <div className="alert error" role="alert">{error}</div>}
+      {preferencesError && <div className="alert error" role="alert">Preferences could not be loaded: {preferencesError}</div>}
       <section className="panel chat-panel">
         {!error && entries.length === 0 && status === 'active' && (
           <div className="chat-intro">
@@ -326,6 +329,7 @@ export function ConversationPage() {
             <ResultCard
               imageExtraction={finalTurn.imageExtraction}
               needsReview={finalTurn.needsReview}
+              preferences={preferences}
               result={finalTurn.result}
               reviewReasons={finalTurn.reviewReasons}
               sources={finalTurn.sources}

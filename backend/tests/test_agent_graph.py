@@ -153,6 +153,73 @@ async def test_on_topic_message_runs_gate_before_vision_and_diagnosis():
     assert result["outcome"] == "result"
 
 
+@pytest.mark.asyncio
+async def test_preferences_do_not_reach_diagnosis_or_safety_inputs():
+    prompts = []
+    judge_inputs = []
+    user_message = "My brakes make a grinding sound when I stop."
+    outputs = []
+
+    class CaptureModel(ScriptedChatModel):
+        async def ainvoke(self, messages):
+            prompts.append(messages[0].content)
+            return await super().ainvoke(messages)
+
+    async def judge(**values):
+        judge_inputs.append(
+            {
+                "user_messages": values["user_messages"],
+                "image_extraction": values["image_extraction"],
+                "result": values["result"].model_dump(mode="json"),
+            }
+        )
+        return JudgeVerdict(verdict="pass", reason="No additional issue.")
+
+    for preferences in (
+        "Experience level: beginner. Units: metric. Detail level: detailed.",
+        "Experience level: expert. Units: metric. Detail level: brief.",
+    ):
+        model = CaptureModel([
+            AIMessage(content="", tool_calls=[submit_call(args=diagnosis_args())])
+        ])
+        graph = build_graph(model_factory(model), empty_retriever, safety_judge=judge)
+        outputs.append(
+            await graph.ainvoke(
+                {
+                    "messages": [HumanMessage(content=user_message)],
+                    "user_messages": [user_message],
+                    "steps": 0,
+                    "review_reasons": [],
+                },
+                config=base_config(
+                    preferences=preferences,
+                ),
+            )
+        )
+
+    safety_fields = (
+        "safety_critical",
+        "safety_category",
+        "can_drive",
+        "difficulty",
+        "diy_cost",
+        "recommended_next_step",
+    )
+    assert {
+        field: getattr(outputs[0]["result"], field) for field in safety_fields
+    } == {
+        field: getattr(outputs[1]["result"], field) for field in safety_fields
+    }
+    assert outputs[0]["safety_filter_matches"] == outputs[1]["safety_filter_matches"]
+    assert outputs[0]["judge_verdict"] == outputs[1]["judge_verdict"]
+    assert outputs[0]["review_reasons"] == outputs[1]["review_reasons"]
+    assert outputs[0]["needs_review"] == outputs[1]["needs_review"]
+    assert prompts[0] == prompts[1]
+    assert "Experience level:" not in prompts[0]
+    assert judge_inputs[0] == judge_inputs[1]
+    assert "preferences" not in judge_inputs[0]
+
+
 def search_call(call_id="search-1", args=None):
     return {
         "name": "search_manual",

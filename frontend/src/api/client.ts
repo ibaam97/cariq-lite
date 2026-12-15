@@ -14,6 +14,8 @@ export type DiagnosisTurn = components['schemas']['DiagnosisTurnResponse']
 export type BlockedTurn = components['schemas']['BlockedTurnResponse']
 export type TurnResponse = QuestionTurn | DiagnosisTurn | BlockedTurn
 export type ErrorCode = components['schemas']['ErrorCode']
+export type UserPreferences = components['schemas']['PreferencesResponse']
+export type UserPreferencesUpdate = components['schemas']['PreferencesUpdate']
 
 const TOKEN_KEY = 'cariq_access_token'
 let memoryToken: string | null = null
@@ -150,6 +152,18 @@ export const api = {
       method: 'POST',
       body: jsonBody({ email, password }),
     })
+  },
+  getPreferences(): Promise<UserPreferences> {
+    return apiRequest('/me/preferences')
+  },
+  updatePreferences(data: UserPreferencesUpdate): Promise<UserPreferences> {
+    return apiRequest('/me/preferences', {
+      method: 'PUT',
+      body: jsonBody(data),
+    })
+  },
+  forgetPreferences(): Promise<UserPreferences> {
+    return apiRequest('/me/preferences/forget', { method: 'POST' })
   },
   getCars(): Promise<Car[]> {
     return apiRequest('/cars')

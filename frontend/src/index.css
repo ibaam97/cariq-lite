@@ -447,6 +447,60 @@ p { line-height: 1.58; }
 .auth-contact a { font-weight: 700; text-underline-offset: 3px; }
 .loading { padding: 18px 0; color: var(--muted); }
 
+.account-heading { margin-bottom: 20px; }
+.preferences-panel { width: min(820px, 100%); margin: 0 auto; }
+.preferences-note {
+  max-width: 62ch;
+  padding: 0 0 18px;
+  margin: 0;
+  color: var(--ink-soft);
+}
+.preference-row {
+  display: grid;
+  grid-template-columns: minmax(130px, .34fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  padding: 22px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.preference-row legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  color: var(--ink);
+  font-weight: 750;
+}
+.preference-options { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.preference-option {
+  display: inline-flex;
+  min-width: 115px;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 3px 0;
+  color: var(--ink);
+  cursor: pointer;
+}
+.preference-option input {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  margin: 3px 0 0;
+  accent-color: var(--brand);
+}
+.preference-option span { display: grid; gap: 3px; }
+.preference-option strong { font-size: .92rem; }
+.preference-option small { color: var(--muted); line-height: 1.4; }
+.preference-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.preferences-panel .alert { margin: 0 0 17px; }
+
 @media (max-width: 760px) {
   .auth-spread { grid-template-columns: 1fr; }
   .manual-cover { padding: 20px; }
@@ -460,6 +514,8 @@ p { line-height: 1.58; }
   .garage-layout { grid-template-columns: 1fr; }
   .add-car-panel { position: static; }
   .panel { padding: 20px; }
+  .preference-row { grid-template-columns: 1fr; gap: 13px; }
+  .preference-row legend { float: none; width: auto; }
 }
 
 @media (max-width: 520px) {
@@ -471,6 +527,9 @@ p { line-height: 1.58; }
   .garage-heading h1 { font-size: 2.35rem; }
   .garage-heading::after { right: -195px; }
   .panel { padding: 17px; border-radius: 11px; }
+  .preference-options { gap: 13px 20px; }
+  .preference-actions { align-items: stretch; flex-direction: column; }
+  .preference-actions .button { width: 100%; }
   .car-card { align-items: flex-start; flex-direction: column; gap: 12px; padding: 18px 19px; }
   .car-card > span { font-size: .86rem; }
   .document-row { flex-direction: column; }

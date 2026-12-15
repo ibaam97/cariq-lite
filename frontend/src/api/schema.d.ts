@@ -162,6 +162,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Preferences */
+        get: operations["read_preferences_api_me_preferences_get"];
+        /** Put Preferences */
+        put: operations["put_preferences_api_me_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/preferences/forget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Forget Preferences */
+        post: operations["post_forget_preferences_api_me_preferences_forget_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -471,6 +506,44 @@ export interface components {
              */
             created_at: string;
             image_extraction?: components["schemas"]["ImageExtraction"] | null;
+        };
+        /** PreferencesResponse */
+        PreferencesResponse: {
+            /**
+             * Experience Level
+             * @enum {string}
+             */
+            experience_level: "beginner" | "intermediate" | "expert";
+            /**
+             * Units
+             * @enum {string}
+             */
+            units: "metric" | "imperial";
+            /**
+             * Detail Level
+             * @enum {string}
+             */
+            detail_level: "brief" | "detailed";
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /** PreferencesUpdate */
+        PreferencesUpdate: {
+            /**
+             * Experience Level
+             * @enum {string}
+             */
+            experience_level: "beginner" | "intermediate" | "expert";
+            /**
+             * Units
+             * @enum {string}
+             */
+            units: "metric" | "imperial";
+            /**
+             * Detail Level
+             * @enum {string}
+             */
+            detail_level: "brief" | "detailed";
         };
         /** QuestionResponse */
         QuestionResponse: {
@@ -1013,6 +1086,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_preferences_api_me_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesResponse"];
+                };
+            };
+        };
+    };
+    put_preferences_api_me_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_forget_preferences_api_me_preferences_forget_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreferencesResponse"];
                 };
             };
         };

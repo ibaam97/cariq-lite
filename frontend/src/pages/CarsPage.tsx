@@ -2,11 +2,13 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type Car, type CarCreate, toErrorMessage } from '../api/client'
 import { Header } from '../components/Header'
+import { formatMileage, usePreferences } from '../api/usePreferences'
 
 const CURRENT_YEAR = new Date().getFullYear()
 const NEXT_YEAR = CURRENT_YEAR + 1
 
 export function CarsPage() {
+  const { preferences, preferencesError } = usePreferences()
   const [cars, setCars] = useState<Car[]>([])
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -75,6 +77,7 @@ export function CarsPage() {
         <p>Choose a vehicle to open its manual or start a diagnosis.</p>
       </div>
       {error && <div className="alert error" role="alert">{error}</div>}
+      {preferencesError && <div className="alert error" role="alert">Preferences could not be loaded: {preferencesError}</div>}
       <div className="garage-layout">
         <div className="garage-vehicles">
           {loading ? (
@@ -85,7 +88,7 @@ export function CarsPage() {
                 <Link className="panel car-card" key={car.id} to={`/cars/${car.id}`}>
                   <div>
                     <h2>{car.make} {car.model}</h2>
-                    <p className="muted">{car.year} · {car.mileage.toLocaleString()} km</p>
+                    <p className="muted">{car.year} · {formatMileage(car.mileage, preferences?.units ?? 'metric')}</p>
                   </div>
                   <span>Open vehicle</span>
                 </Link>

@@ -4,6 +4,7 @@ import type {
   Diagnosis,
   ImageExtraction,
   DiagnosisTurn,
+  UserPreferences,
 } from '../api/client'
 import { ReviewReasons } from './ReviewReasons'
 
@@ -67,12 +68,14 @@ export function ResultCard({
   needsReview = false,
   reviewReasons = [],
   imageExtraction,
+  preferences,
 }: {
   result: Diagnosis
   sources?: NonNullable<Conversation['sources']> | DiagnosisTurn['sources']
   needsReview?: boolean
   reviewReasons?: string[]
   imageExtraction?: ImageExtraction | null
+  preferences?: UserPreferences | null
 }) {
   const cost = result.diy_cost
   const lowConfidence = result.confidence < 40
@@ -103,7 +106,10 @@ export function ResultCard({
       </section>
 
       <section>
-        <h3>Likely causes</h3>
+        <h3>{preferences?.experience_level === 'beginner' ? 'What could be causing this' : preferences?.experience_level === 'expert' ? 'Potential causes' : 'Likely causes'}</h3>
+        {preferences?.experience_level === 'beginner' && preferences.detail_level === 'detailed' && (
+          <p>These are possibilities, not confirmed faults. A mechanic can check them.</p>
+        )}
         <ol className="cause-list">
           {result.likely_causes.map((cause, index) => (
             <li key={`${cause.title}-${index}`}>

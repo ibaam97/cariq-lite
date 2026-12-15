@@ -31,6 +31,7 @@ from app.services.cars import create_car, list_cars
 from evals import run, setup_fixtures
 from evals.case_models import GraphCase, JudgeCase
 from evals.reporting import PriceBook, cost_numerator, rounded_cost, summarize
+from evals.scoring import score_expectations
 from sqlalchemy import select
 
 
@@ -85,8 +86,8 @@ async def create_fixture(factory):
 
 def test_case_suites_validate_and_filters_are_exact():
     cases = run.load_cases("all")
-    assert len(cases) == 24
-    assert sum(isinstance(case, GraphCase) for case in cases) == 16
+    assert len(cases) == 27
+    assert sum(isinstance(case, GraphCase) for case in cases) == 19
     assert sum(isinstance(case, JudgeCase) for case in cases) == 8
     selected = run.select_cases(
         cases, Namespace(group="safety", case=None, max_cases=2)
@@ -105,6 +106,20 @@ def test_case_suites_validate_and_filters_are_exact():
             "turns": [{"content": "A warning appeared."}],
             "expect": {},
         })
+
+
+def test_preference_expectations_require_matching_saved_values():
+    assertions = score_expectations(
+        {"preferences": {"experience_level": "expert", "units": "imperial", "detail_level": "brief"}},
+        {"preferences": {"experience_level": "expert", "units": "metric", "detail_level": "brief"}},
+    )
+    assert not assertions[0].passed
+
+
+def test_preference_cases_reject_non_eval_accounts():
+    run._check_preference_fixture_user(setup_fixtures.DEFAULT_EMAIL)
+    with pytest.raises(ValueError, match="dedicated default eval account"):
+        run._check_preference_fixture_user("driver@example.com")
 
 
 def test_preflight_fails_before_spending_for_missing_ground_truth_and_images(

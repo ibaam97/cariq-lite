@@ -5,6 +5,7 @@ import { AuthPage } from './pages/AuthPage'
 import { CarDetailPage } from './pages/CarDetailPage'
 import { CarsPage } from './pages/CarsPage'
 import { ConversationPage } from './pages/ConversationPage'
+import { AccountPage } from './pages/AccountPage'
 
 function Protected({ children }: { children: ReactNode }) {
   return getAccessToken() ? children : <Navigate to="/login" replace />
@@ -20,6 +21,14 @@ export default function App() {
         element={
           <Protected>
             <CarsPage />
+          </Protected>
+        }
+      />
+      <Route
+        path="/account"
+        element={
+          <Protected>
+            <AccountPage />
           </Protected>
         }
       />

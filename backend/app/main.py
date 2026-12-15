@@ -9,6 +9,7 @@ from app.api.auth import router as auth_router
 from app.api.cars import router as cars_router
 from app.api.conversations import router as conversations_router
 from app.api.documents import router as documents_router
+from app.api.preferences import router as preferences_router
 from app.core.errors import AppError
 from app.core.logging import (
     bind_request_id,
@@ -46,6 +47,7 @@ app.include_router(auth_router, prefix="/api")
 app.include_router(cars_router, prefix="/api")
 app.include_router(documents_router, prefix="/api")
 app.include_router(conversations_router, prefix="/api")
+app.include_router(preferences_router, prefix="/api")
 
 
 @app.get("/api/health", tags=["health"], response_model=None)

@@ -4,6 +4,10 @@ The React + TypeScript app calls the FastAPI service through relative `/api`
 URLs. Vite proxies these requests to `http://localhost:8000` during development;
 production uses the same path through CloudFront.
 
+The Account page stores explicit experience, unit, and guidance-length
+preferences. These change interface labels, optional guidance and vehicle
+mileage units, not diagnosis prose or safety decisions.
+
 ## Local development
 
 1. From the repository root, start the API and PostgreSQL with

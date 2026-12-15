@@ -2,10 +2,12 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, type Car, type Document, toErrorMessage } from '../api/client'
 import { Header } from '../components/Header'
+import { formatMileage, usePreferences } from '../api/usePreferences'
 
 const MAX_PDF_BYTES = 25 * 1024 * 1024
 
 export function CarDetailPage() {
+  const { preferences, preferencesError } = usePreferences()
   const { carId } = useParams()
   const navigate = useNavigate()
   const [car, setCar] = useState<Car | null>(null)
@@ -143,9 +145,10 @@ export function CarDetailPage() {
       <div className="page-heading vehicle-heading">
         <p className="eyebrow"><Link to="/cars">Your garage</Link> / vehicle</p>
         <h1>{car.make} {car.model}</h1>
-        <p className="muted">{car.year} · {car.mileage.toLocaleString()} km</p>
+        <p className="muted">{car.year} · {formatMileage(car.mileage, preferences?.units ?? 'metric')}</p>
       </div>
       {error && <div className="alert error" role="alert">{error}</div>}
+      {preferencesError && <div className="alert error" role="alert">Preferences could not be loaded: {preferencesError}</div>}
 
       <section className="panel stack manual-panel">
         <div>

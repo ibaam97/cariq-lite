@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { Diagnosis } from '../api/client'
+import type { Diagnosis, UserPreferences } from '../api/client'
 import { getReviewReasonText } from './reviewReasonText'
 import { ResultCard } from './ResultCard'
 
@@ -39,5 +39,25 @@ describe('ResultCard', () => {
       "The assistant isn't confident about this diagnosis.",
     )
     expect(getReviewReasonText('custom_reason')).toBe('custom_reason')
+  })
+
+  it('changes interface guidance without hiding safety advice or diagnosis text', () => {
+    const beginner: UserPreferences = {
+      experience_level: 'beginner', units: 'metric', detail_level: 'detailed', updated_at: null,
+    }
+    const { rerender } = render(<ResultCard result={diagnosis} preferences={beginner} />)
+
+    expect(screen.getByRole('heading', { name: 'What could be causing this' })).toBeInTheDocument()
+    expect(screen.getByText(/These are possibilities/)).toBeInTheDocument()
+    expect(screen.getByText(/Safety-critical: Brakes/)).toBeInTheDocument()
+    expect(screen.getByText('Can I drive? No')).toBeInTheDocument()
+    expect(screen.getByText(/Arrange a/)).toHaveTextContent('Arrange a professional inspection.')
+
+    rerender(<ResultCard result={diagnosis} preferences={{ ...beginner, experience_level: 'expert', detail_level: 'brief' }} />)
+    expect(screen.getByRole('heading', { name: 'Potential causes' })).toBeInTheDocument()
+    expect(screen.queryByText(/These are possibilities/)).not.toBeInTheDocument()
+    expect(screen.getByText(/Safety-critical: Brakes/)).toBeInTheDocument()
+    expect(screen.getByText('Can I drive? No')).toBeInTheDocument()
+    expect(screen.getByText(/Arrange a/)).toHaveTextContent('Arrange a professional inspection.')
   })
 })

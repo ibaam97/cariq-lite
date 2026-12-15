@@ -20,6 +20,7 @@ from app.agent.prompts import load_diagnosis_prompt
 from app.agent.topic import OFF_TOPIC_MESSAGE, TOPIC_UNAVAILABLE_MESSAGE
 from app.core.config import get_settings
 from app.core.errors import AppError, ErrorCode
+from app.core.logging import current_request_id
 from app.models.car import Car
 from app.models.conversation import Conversation
 from app.models.diagnosis_result import DiagnosisResultRecord
@@ -440,6 +441,21 @@ async def run_turn(
             ),
         }
     }
+    # LangSmith correlation: the trace id is the HTTP request id, and runs carry
+    # ids/versions only (LangGraph adds langgraph_node per node), never content.
+    request_id = current_request_id() or str(uuid4())
+    graph_config.update(
+        run_name="diagnosis_turn",
+        run_id=UUID(request_id),
+        tags=[f"prompt:{prompt.version}", f"conversation:{conversation.id}"],
+        metadata={
+            "request_id": request_id,
+            "conversation_id": str(conversation.id),
+            "prompt_version": prompt.version,
+            "prompt_hash": prompt.sha256,
+            "user_turn": user_turns + 1,
+        },
+    )
 
     persisted = False
     try:

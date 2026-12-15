@@ -147,6 +147,18 @@ disable and delete.
 - No infrastructure for the history summary: it reuses the topic/judge model
   and the existing `llm_calls` table (new `history_summary` node rows).
 
+### Stage 11
+- `langsmith_tracing` now defaults to `true`; the secret container's
+  description lists `langsmith_api_key`, and the CLI step above sets it. No
+  new resources.
+- The API writes one JSON object per log line (`awslogs` driver, existing log
+  group), with `request_id` equal to the LangSmith trace id.
+- Operational metrics are PostgreSQL views created by an Alembic migration
+  (`metrics_daily_cost`, `metrics_node_latency`, `metrics_review_rates`) over
+  `llm_calls`, `diagnosis_results` and the seeded `llm_prices` table; query
+  them with `psql` on the database host via SSM (see the root README). No
+  admin API or extra IAM.
+
 ## Continuous deployment (GitHub Actions)
 
 `.github/workflows/deploy.yml` runs on every push to `master` (merged PRs) and
@@ -180,15 +192,44 @@ with `github_repository` set:
 
 ### LangSmith tracing in production
 
-Off by default. To enable it:
+On by default (`langsmith_tracing = true`). Terraform only references the
+secret **field name** `langsmith_api_key`; the value is set with the CLI and
+never appears in state, variables or outputs. ECS refuses to start a task whose
+referenced secret field is missing, so add the key before the first deploy:
 
-1. Add a `langsmith_api_key` field to the `cariq-lite/app` secret JSON (keep
-   the existing fields). ECS fails to start tasks if the field is missing.
-2. Set `langsmith_tracing = true` (and optionally `langsmith_project` /
-   `langsmith_endpoint`) in `terraform.tfvars`, then plan and apply. This only
-   registers a new task-definition revision; the service ignores it.
-3. Push to `master` (or re-run the workflow). The deploy copies the latest
-   revision, so the new tasks start with tracing enabled.
+```bash
+SECRET_ID=cariq-lite/app   # ${name_prefix}/app
+aws secretsmanager get-secret-value --secret-id "$SECRET_ID" \
+  --query SecretString --output text \
+  | jq --arg key "$LANGSMITH_API_KEY" '. + {langsmith_api_key: $key}' \
+  > /tmp/app-secret.json
+aws secretsmanager put-secret-value --secret-id "$SECRET_ID" \
+  --secret-string file:///tmp/app-secret.json
+rm /tmp/app-secret.json
+```
+
+Set `langsmith_project` / `langsmith_endpoint` (EU workspaces use
+`https://eu.api.smith.langchain.com`) in `terraform.tfvars`, plan and apply;
+this registers a new task-definition revision, which the next deploy picks up.
+Set `langsmith_tracing = false` to run without tracing.
+
+Each diagnosis turn is one LangSmith trace whose root run id **is** the API
+`request_id` (`X-Request-ID` header and the `request_id` field of every JSON
+log line). Runs carry `conversation_id`, `prompt_version`, `prompt_hash`,
+`user_turn` and `request_id` as metadata, `prompt:<v>` / `conversation:<id>`
+as tags, and LangGraph's `langgraph_node` per node — identifiers only. Trace
+inputs/outputs still contain user messages and photo bytes; set
+`LANGSMITH_HIDE_INPUTS=true` / `LANGSMITH_HIDE_OUTPUTS=true` in the task
+environment if that is not acceptable.
+
+To find the log lines for a trace in CloudWatch Logs Insights (log group
+`/cariq-lite/app`):
+
+```
+fields @timestamp, level, logger, message, event, status, latency_ms
+| filter request_id = "<trace id>"
+| sort @timestamp asc
+```
 
 For repositories using GitHub's immutable OIDC subject, set
 `github_oidc_subject_ids` to the numeric owner and repository IDs. Check

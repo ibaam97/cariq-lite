@@ -83,6 +83,11 @@ docker-compose.yml  local: api + postgres:16
   safety_filter_matches jsonb, created_at)
 - `llm_calls` (id, user_id SET NULL, node, model, prompt_version, prompt_hash,
   input_tokens, output_tokens, cost_pence, latency_ms, status, created_at) — append-only
+- `llm_prices` (model = base id without geo prefix, currency,
+  input/output minor units per million tokens, per_call minor per thousand) —
+  seeded list prices for the `metrics_*` views; no ORM writes
+- Views `metrics_daily_cost`, `metrics_node_latency`, `metrics_review_rates`
+  (migration `5b7d2c4e9a01`) — read with psql; no admin API
 
 Money is integer minor units (pence/cents) + a `currency` field. Never floats.
 
@@ -117,6 +122,11 @@ Money is integer minor units (pence/cents) + a `currency` field. Never floats.
     everything else from the frontend bucket — same origin, so no CORS config.
 13. **Frontend renders model text as Markdown without raw HTML** (no
     `rehype-raw`, no `dangerouslySetInnerHTML`) — model output is untrusted.
+14. **Logs are JSON lines** via `app/core/logging.py`: use `log_event(logger,
+    "<event>", **fields)` for structured events; never log user content or
+    secrets. The server-generated `request_id` (ContextVar, `X-Request-ID`) is
+    also the LangSmith trace id; LangSmith tags/metadata carry ids and prompt
+    versions only.
 
 ---
 

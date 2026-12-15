@@ -38,6 +38,7 @@ from app.agent.safety import safety_filter as apply_safety_filter
 from app.agent.topic import run_topic_check
 from app.core.config import get_settings
 from app.core.llm_provider import get_llm_provider
+from app.core.logging import log_event
 from app.schemas.diagnosis import AskUser, DiagnosisResult, SearchManual
 from app.schemas.image import ImageExtraction
 from app.schemas.judge import JudgeVerdict
@@ -247,7 +248,6 @@ def build_graph(
         summary = state.get("history_summary") or None
         through = int(state.get("history_summary_through") or 0)
         budget: dict[str, object] = {
-            "event": "context_budget",
             "conversation_id": configurable.get("conversation_id"),
             "keep_turns": keep_turns,
             "messages_before": len(messages),
@@ -259,14 +259,14 @@ def build_graph(
             "summary_failed": False,
         }
         if not older:
-            logger.info(json.dumps(budget, separators=(",", ":")))
+            log_event(logger, "context_budget", **budget)
             return {"context_budget": budget}
         older_chars = sum(len(str(message.content)) for message in older)
         if summary is None and older_chars <= HISTORY_SUMMARY_MAX_CHARS:
             # A summary is capped at HISTORY_SUMMARY_MAX_CHARS, so compressing less
             # text than that cannot lower the bound; keep it verbatim for free.
             budget["summary_skipped_short"] = True
-            logger.info(json.dumps(budget, separators=(",", ":")))
+            log_event(logger, "context_budget", **budget)
             return {"context_budget": budget}
 
         if summary is None or through < len(older):
@@ -281,7 +281,7 @@ def build_graph(
             if generated is None:
                 # Fail safe: keep the full verbatim history for this turn.
                 budget["summary_failed"] = True
-                logger.info(json.dumps(budget, separators=(",", ":")))
+                log_event(logger, "context_budget", **budget)
                 return {"context_budget": budget}
             summary, through = generated, len(older)
             budget["summary_generated"] = True
@@ -292,7 +292,7 @@ def build_graph(
             + len(summary) // 4,
             summary_used=True,
         )
-        logger.info(json.dumps(budget, separators=(",", ":")))
+        log_event(logger, "context_budget", **budget)
         return {
             "messages": [RemoveMessage(id=message.id) for message in older if message.id],
             "history_summary": summary,

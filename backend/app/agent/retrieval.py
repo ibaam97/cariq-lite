@@ -1,7 +1,6 @@
 import asyncio
 import hashlib
 import inspect
-import json
 import logging
 import time
 from dataclasses import dataclass, replace
@@ -14,6 +13,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from app.core.aws import aws_session
 from app.core.config import get_settings
 from app.core.db import SessionLocal
+from app.core.logging import log_event
 from app.services.documents import list_ready_documents
 from app.services.llm_logging import log_llm_call
 
@@ -240,16 +240,12 @@ async def rerank_chunks(
         except Exception:
             logger.exception("Best-effort rerank telemetry logging failed")
     result = ranked[:keep] if ranked else chunks[:keep]
-    logger.info(
-        json.dumps(
-            {
-                "event": "rerank",
-                "applied": bool(ranked),
-                "candidates": len(chunks),
-                "kept": len(result),
-                "latency_ms": max(0, int((time.monotonic() - started) * 1000)),
-            },
-            separators=(",", ":"),
-        )
+    log_event(
+        logger,
+        "rerank",
+        applied=bool(ranked),
+        candidates=len(chunks),
+        kept=len(result),
+        latency_ms=max(0, int((time.monotonic() - started) * 1000)),
     )
     return result

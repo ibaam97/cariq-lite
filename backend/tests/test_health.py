@@ -4,6 +4,7 @@ import logging
 import pytest
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.core.logging import JsonFormatter
 from app.services import health
 
 
@@ -71,15 +72,16 @@ async def test_request_log_contains_safe_fields_and_omits_query_values(
     assert response.status_code == 200
     request_log = next(
         record for record in caplog.records
-        if record.name == "cariq.http" and record.getMessage().startswith("{")
+        if record.name == "cariq.http" and getattr(record, "event", None) == "http_request"
     )
-    payload = json.loads(request_log.getMessage())
+    payload = json.loads(JsonFormatter().format(request_log))
+    assert payload["event"] == "http_request"
     assert payload["method"] == "GET"
     assert payload["path"] == "/api/health"
     assert payload["status"] == 200
     assert payload["latency_ms"] >= 0
     assert response.headers["X-Request-ID"] == payload["request_id"]
-    assert "do-not-log" not in request_log.getMessage()
+    assert "do-not-log" not in json.dumps(payload)
 
 
 @pytest.mark.asyncio

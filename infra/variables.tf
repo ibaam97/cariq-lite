@@ -94,9 +94,9 @@ variable "rerank_region" {
 }
 
 variable "langsmith_tracing" {
-  description = "Send LangChain/LangGraph traces to LangSmith. Requires a langsmith_api_key field in the app secret before the next deploy."
+  description = "Send LangChain/LangGraph traces to LangSmith. On by default: add a langsmith_api_key field to the app secret (CLI, never Terraform) before the first deploy, or ECS tasks fail to start. Only the key NAME lives in Terraform."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "langsmith_project" {

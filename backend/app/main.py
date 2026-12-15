@@ -1,4 +1,3 @@
-import json
 import logging
 import time
 from uuid import uuid4
@@ -11,9 +10,16 @@ from app.api.cars import router as cars_router
 from app.api.conversations import router as conversations_router
 from app.api.documents import router as documents_router
 from app.core.errors import AppError
+from app.core.logging import (
+    bind_request_id,
+    configure_logging,
+    log_event,
+    reset_request_id,
+)
 from app.schemas.errors import ErrorResponse
 from app.services import health as health_service
 
+configure_logging()
 logger = logging.getLogger("cariq.http")
 
 app = FastAPI(
@@ -54,36 +60,36 @@ async def health() -> dict[str, str] | JSONResponse:
 
 @app.middleware("http")
 async def request_logging(request: Request, call_next):
+    # Server-generated so clients cannot forge correlation ids.
     request_id = str(uuid4())
     request.state.request_id = request_id
+    token = bind_request_id(request_id)
     started = time.perf_counter()
     status_code = 500
     try:
-        response = await call_next(request)
-        status_code = response.status_code
-    except Exception as error:
-        logger.error(
-            "Unhandled request exception (type=%s, request_id=%s)",
-            type(error).__name__,
-            request_id,
-            exc_info=(Exception, Exception("Unhandled request exception"), error.__traceback__),
+        try:
+            response = await call_next(request)
+            status_code = response.status_code
+        except Exception as error:
+            logger.error(
+                "Unhandled request exception (type=%s, request_id=%s)",
+                type(error).__name__,
+                request_id,
+                exc_info=(Exception, Exception("Unhandled request exception"), error.__traceback__),
+            )
+            response = JSONResponse(
+                status_code=500,
+                content={"detail": "Internal server error."},
+            )
+        response.headers["X-Request-ID"] = request_id
+        log_event(
+            logger,
+            "http_request",
+            method=request.method,
+            path=request.url.path,
+            status=status_code,
+            latency_ms=round((time.perf_counter() - started) * 1000, 2),
         )
-        response = JSONResponse(
-            status_code=500,
-            content={"detail": "Internal server error."},
-        )
-    response.headers["X-Request-ID"] = request_id
-    logger.info(
-        json.dumps(
-            {
-                "event": "http_request",
-                "method": request.method,
-                "path": request.url.path,
-                "status": status_code,
-                "latency_ms": round((time.perf_counter() - started) * 1000, 2),
-                "request_id": request_id,
-            },
-            separators=(",", ":"),
-        )
-    )
-    return response
+        return response
+    finally:
+        reset_request_id(token)

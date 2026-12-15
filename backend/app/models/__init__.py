@@ -4,6 +4,7 @@ from app.models.conversation import Conversation
 from app.models.diagnosis_result import DiagnosisResultRecord
 from app.models.document import Document
 from app.models.llm_call import LLMCall
+from app.models.llm_price import LLMPrice
 from app.models.message import Message
 from app.models.user import User
 
@@ -14,6 +15,7 @@ __all__ = [
     "DiagnosisResultRecord",
     "Document",
     "LLMCall",
+    "LLMPrice",
     "Message",
     "User",
 ]

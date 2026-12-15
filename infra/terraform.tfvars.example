@@ -10,10 +10,11 @@ judge_model_id     = "eu.anthropic.claude-<haiku-model-id>"
 image_model_id     = "eu.anthropic.claude-<haiku-model-id>"
 topic_model_id     = "eu.anthropic.claude-<haiku-model-id>"
 
-# Optional: LangSmith tracing. Add langsmith_api_key to the app secret first.
-# langsmith_tracing  = true
+# LangSmith tracing is on by default (stage 11). Add langsmith_api_key to the
+# app secret with the CLI before the first deploy, or set this to false.
+# langsmith_tracing  = false
 # langsmith_project  = "cariq-lite"
-# langsmith_endpoint = "https://api.smith.langchain.com"
+# langsmith_endpoint = "https://eu.api.smith.langchain.com"
 
 # Optional: GitHub Actions deploy role (see .github/workflows/deploy.yml).
 # github_repository           = "<owner>/<repo>"

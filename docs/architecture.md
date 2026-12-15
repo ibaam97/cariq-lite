@@ -466,15 +466,30 @@ latency, status, and cost in integer minor units when available. Model calls
 log in `finally`; telemetry writes are best-effort and isolated from the
 conversation transaction.
 
-Optional LangSmith tracing complements `llm_calls` with full run trees (graph
-nodes, tool calls, and each Bedrock call). It needs no application code: the
-LangChain/LangGraph runtime reads `LANGSMITH_TRACING`, `LANGSMITH_API_KEY`,
-`LANGSMITH_PROJECT`, and `LANGSMITH_ENDPOINT` from the environment. It is off
-by default, forced off in pytest, and enabled in production only through the
-Terraform `langsmith_tracing` variable with the key injected from the app
-secret. Traces contain user messages and photo payloads sent to the vision
-model, so `llm_calls` remains the system of record and LangSmith is a
-debugging aid.
+LangSmith tracing complements `llm_calls` with full run trees (graph nodes,
+tool calls, and each Bedrock call). The LangChain/LangGraph runtime reads
+`LANGSMITH_TRACING`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`, and
+`LANGSMITH_ENDPOINT` from the environment; pytest forces it off, and
+production enables it through the Terraform `langsmith_tracing` variable
+(default on) with only the secret field name in Terraform. `run_turn` sets the
+root run id to the HTTP `request_id` and attaches identifiers only
+(`conversation_id`, `prompt_version`, `prompt_hash`, `user_turn`,
+`request_id`; LangGraph adds `langgraph_node`), never user text. Traces still
+contain user messages and photo payloads sent to the vision model, so
+`llm_calls` remains the system of record and LangSmith is a debugging aid.
+
+Application logs are JSON lines (`app/core/logging.py`): a request-scoped
+`ContextVar` holds the server-generated `request_id`, a `LogRecord` factory
+stamps it on every record, and `log_event` emits typed events
+(`http_request`, `context_budget`, `rerank`) as top-level fields. The same id
+is returned as `X-Request-ID`, so a CloudWatch Logs Insights filter and a
+LangSmith trace resolve to the same turn.
+
+Operational metrics are PostgreSQL views (`metrics_daily_cost`,
+`metrics_node_latency`, `metrics_review_rates`) created by migration over
+`llm_calls`, `diagnosis_results`, and a seeded `llm_prices` table of list
+prices in integer minor units; cost is computed at query time so per-row
+rounding never accumulates. They are read with `psql`; there is no admin API.
 
 ## 11. Configuration and infrastructure
 

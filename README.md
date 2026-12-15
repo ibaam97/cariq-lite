@@ -78,12 +78,51 @@ is recorded as a failed `rerank` row in `llm_calls`. The caller needs
 `bedrock:Rerank` plus `bedrock:InvokeModel` on the reranker model and model
 access enabled in that region.
 
-### Optional LangSmith tracing
+### LangSmith tracing and structured logs
 
 Set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` in `.env` to see each
 LangGraph run, tool call and Bedrock call in LangSmith (project
-`LANGSMITH_PROJECT`, default `cariq-lite-dev`). Traces include user messages
-and photos. Tests always disable tracing; evals are traced when it is enabled.
+`LANGSMITH_PROJECT`, default `cariq-lite-dev`). In production tracing is on by
+default; the key lives only in Secrets Manager (see
+[infra/README.md](./infra/README.md)). Each diagnosis turn is one trace whose
+root run id is the API request id, and runs are tagged with
+`conversation_id`, `prompt_version`/`prompt_hash`, `user_turn` and
+`request_id` (plus LangGraph's `langgraph_node`) — never user text. Trace
+inputs/outputs do include user messages and photos; use
+`LANGSMITH_HIDE_INPUTS=true` / `LANGSMITH_HIDE_OUTPUTS=true` to redact them.
+Tests always disable tracing; evals are traced when it is enabled.
+
+The API logs one JSON object per line (`ts`, `level`, `logger`, `message`,
+`request_id`, plus event fields such as `event=http_request`,
+`context_budget`, `rerank`). `request_id` is server-generated per request,
+returned as `X-Request-ID`, and equals the LangSmith trace id, so a CloudWatch
+Logs Insights filter `request_id = "<id>"` and the LangSmith trace describe the
+same turn.
+
+### Metrics
+
+Operational metrics are SQL views over `llm_calls` and `diagnosis_results`
+(created by the `5b7d2c4e9a01` migration). Costs come from the `llm_prices`
+table — list prices in integer minor units per million tokens, seeded for the
+configured Claude models and Cohere Rerank; update them with `UPDATE
+llm_prices ...` when prices change. Values are estimates, not bills.
+
+```bash
+# local
+docker compose exec db psql -U cariq -d cariq \
+  -c "SELECT * FROM metrics_daily_cost ORDER BY day DESC, model LIMIT 14;" \
+  -c "SELECT * FROM metrics_node_latency ORDER BY node, model;" \
+  -c "SELECT * FROM metrics_review_rates ORDER BY day DESC LIMIT 14;"
+# production: open an SSM session to the database host, then
+sudo docker compose --project-directory /opt/cariq/db exec db \
+  psql -U cariq -d cariq -c "SELECT * FROM metrics_daily_cost ORDER BY day DESC LIMIT 14;"
+```
+
+`metrics_daily_cost`: calls, tokens and `estimated_cost_minor` per day and
+model (NULL for models without a price row). `metrics_node_latency`: calls,
+average/max latency and failure rate per graph node and model.
+`metrics_review_rates`: diagnoses per day with flagged/blocked counts and
+rates.
 
 ## Backend tests
 

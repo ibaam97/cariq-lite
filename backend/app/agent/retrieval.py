@@ -118,8 +118,16 @@ async def search_manual(
     filename_by_uri = {
         f"s3://{bucket}/{document.s3_key}": document for document in ready_documents
     }
+    client = (
+        aws_session.client(
+            "bedrock-agent-runtime",
+            config=Config(retries={"total_max_attempts": 1}, read_timeout=15),
+        )
+        if fail_fast_aws
+        else bedrock_runtime_client
+    )
     response = await asyncio.to_thread(
-        bedrock_runtime_client.retrieve,
+        client.retrieve,
         knowledgeBaseId=knowledge_base_id,
         retrievalQuery={"text": query},
         retrievalConfiguration={

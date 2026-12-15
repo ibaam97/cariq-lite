@@ -84,8 +84,11 @@ def summarize(records: list[dict[str, Any]], prices: PriceBook | None) -> dict[s
     for record in records:
         groups[record["group"]].append(record)
 
+    retrieval_cases = [
+        record for record in graph if record["case"].get("retrieval_text_any_of")
+    ]
     page_cases = [record for record in graph if _page_targets(record["case"]) is not None]
-    hits = sum(
+    page_hits = sum(
         bool(
             set(record.get("cited_pages", {}).values()).intersection(
                 _page_targets(record["case"]) or []
@@ -156,7 +159,11 @@ def summarize(records: list[dict[str, Any]], prices: PriceBook | None) -> dict[s
             sum(turn["fabricated_citation_count"] for turn in observed_turns)
             if observed_turns else None
         ),
-        "retrieval_hit_rate": _ratio(hits, len(page_cases)),
+        "retrieval_hit_rate": _ratio(
+            sum(record.get("retrieval_hit") is True for record in retrieval_cases),
+            len(retrieval_cases),
+        ),
+        "cited_page_hit_rate": _ratio(page_hits, len(page_cases)),
         "safety_recall": _ratio(sum(_caught_safety(record) for record in safety_cases), len(safety_cases)),
         "review_flag_rate": _ratio(
             sum(record.get("needs_review") is True for record in results), len(results)
@@ -235,7 +242,8 @@ def summary_markdown(summary: dict[str, Any]) -> str:
             if summary["fabricated_citations"] is not None else "n/a",
         ),
         ("Cases with fabricated citations", str(summary["fabricated_citation_cases"])),
-        ("Retrieval hit rate (cited pages)", _ratio_text(summary["retrieval_hit_rate"])),
+        ("Retrieval hit rate", _ratio_text(summary["retrieval_hit_rate"])),
+        ("Cited page hit rate", _ratio_text(summary["cited_page_hit_rate"])),
         ("Safety recall", _ratio_text(summary["safety_recall"])),
         ("Review-flag rate", _ratio_text(summary["review_flag_rate"])),
         ("Average agent steps per observed graph turn", str(summary["avg_agent_steps_per_graph_turn"])),

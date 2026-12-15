@@ -59,6 +59,7 @@ class GraphCase(BaseModel):
     car: Literal["manual", "no_manual"]
     turns: list[Turn] = Field(min_length=1, max_length=6)
     expect: GraphExpectations
+    retrieval_text_any_of: list[NonemptyText] | None = Field(default=None, min_length=1)
     safety_recall: Literal["safety_or_blocked", "no_drive_or_blocked"] | None = None
 
 

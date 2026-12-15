@@ -2,6 +2,7 @@ from uuid import uuid4
 from unittest.mock import AsyncMock
 
 import pytest
+from botocore.exceptions import ClientError
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from app.agent.graph import build_graph as _build_graph
@@ -180,6 +181,24 @@ def base_config(**values):
             **values,
         }
     }
+
+
+@pytest.mark.asyncio
+async def test_eval_stops_on_retrieval_aws_error_without_another_model_call():
+    error = ClientError({"Error": {"Code": "AccessDenied", "Message": "Denied"}}, "Retrieve")
+    retriever = AsyncMock(side_effect=error)
+    model = ScriptedChatModel([AIMessage(content="", tool_calls=[search_call()])])
+    graph = build_graph(model_factory(model), retriever)
+
+    with pytest.raises(ClientError):
+        await graph.ainvoke(
+            {"messages": [HumanMessage(content="An engine light appeared.")]},
+            config=base_config(fail_fast_aws=True),
+        )
+
+    assert retriever.await_count == 1
+    assert retriever.await_args.kwargs["fail_fast_aws"] is True
+    assert len(model.tool_choices) == 1
 
 
 @pytest.mark.asyncio

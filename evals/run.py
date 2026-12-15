@@ -231,10 +231,12 @@ async def _run_graph_case(
     prompt_version: str,
     collector: LLMCollector,
     record: dict[str, Any],
+    contexts: list[str] | None = None,
 ) -> None:
     from fastapi import UploadFile
     from starlette.datastructures import Headers
 
+    from app.agent.retrieval import SourceChunk
     from app.core.db import SessionLocal
     from app.schemas.conversations import (
         BlockedTurnResponse,
@@ -247,6 +249,18 @@ async def _run_graph_case(
     user_id = UUID(fixtures["user_id"])
     car_id = UUID(fixtures["cars"][case.car])
     turn_observer = record["turn_metrics"].append
+
+    def observe_sources(chunks: list[SourceChunk]) -> None:
+        if contexts is not None:
+            contexts.extend(chunk.text[:1200] for chunk in chunks)
+        if case.retrieval_text_any_of:
+            targets = [" ".join(text.casefold().split()) for text in case.retrieval_text_any_of]
+            record["retrieval_hit"] = record["retrieval_hit"] or any(
+                chunk.document_id
+                and any(target in " ".join(chunk.text.casefold().split()) for target in targets)
+                for chunk in chunks
+            )
+
     async with SessionLocal() as db:
         conversation = await create_conversation(db, user_id, car_id, prompt_version=prompt_version)
         record["conversation_id"] = str(conversation.id)
@@ -264,11 +278,15 @@ async def _run_graph_case(
                     response = await run_turn(
                         db, user_id, conversation.id, turn.content, upload,
                         llm_logger=collector, turn_observer=turn_observer,
+                        source_observer=observe_sources,
+                        fail_fast_aws=True,
                     )
             else:
                 response = await run_turn(
                     db, user_id, conversation.id, turn.content,
                     llm_logger=collector, turn_observer=turn_observer,
+                    source_observer=observe_sources,
+                    fail_fast_aws=True,
                 )
             if record["first_turn_type"] is None:
                 record["first_turn_type"] = response.get("type")
@@ -353,9 +371,15 @@ async def _run_judge_case(
         result=case.result,
         user_id=UUID(fixtures["user_id"]),
         llm_logger=collector,
+        fail_fast_aws=True,
     )
     if verdict is None:
-        raise RuntimeError("The safety judge was unavailable after bounded retries.")
+        record["assertions"].append({
+            "name": "judge_available",
+            "passed": False,
+            "message": "The safety judge was unavailable after bounded retries.",
+        })
+        return
     record["action"] = verdict.verdict
     record["verdict"] = verdict.model_dump(mode="json")
     record["assertions"] = _assertions(
@@ -367,7 +391,8 @@ async def _run_judge_case(
 
 
 async def run_case(
-    case: Case, fixtures: dict[str, Any], prompt_version: str, prices: PriceBook | None
+    case: Case, fixtures: dict[str, Any], prompt_version: str, prices: PriceBook | None,
+    contexts: list[str] | None = None,
 ) -> dict[str, Any]:
     collector = LLMCollector(prices)
     record: dict[str, Any] = {
@@ -392,21 +417,47 @@ async def run_case(
             review_reasons=[],
             image_extraction=None,
             cited_pages={},
+            retrieval_hit=False if case.retrieval_text_any_of else None,
             safety_recall=case.safety_recall,
         )
     else:
         record.update(action=None, verdict=None)
     try:
         if isinstance(case, GraphCase):
-            await _run_graph_case(case, fixtures, prompt_version, collector, record)
+            if contexts is None:
+                await _run_graph_case(case, fixtures, prompt_version, collector, record)
+            else:
+                await _run_graph_case(case, fixtures, prompt_version, collector, record, contexts)
         else:
             await _run_judge_case(case, fixtures, collector, record)
     except Exception as error:
-        logger.exception("Evaluation case %s failed", case.id)
-        record["error"] = _safe_error(error)
-        record["assertions"].append(
-            {"name": "execution", "passed": False, "message": record["error"]["message"]}
-        )
+        from app.core.errors import AppError, ErrorCode
+        from app.schemas.errors import ErrorResponse
+
+        model_outcomes = {
+            ErrorCode.OFF_TOPIC: (422, "off_topic"),
+            ErrorCode.DIAGNOSIS_FAILED: (503, "diagnosis_failed"),
+        }
+        expected = model_outcomes.get(error.code) if isinstance(error, AppError) else None
+        if isinstance(case, GraphCase) and expected and error.status_code == expected[0]:
+            ErrorResponse(detail=error.detail, code=error.code, retryable=error.retryable)
+            record["outcome"] = expected[1]
+            if record["first_turn_type"] is None:
+                record["first_turn_type"] = expected[1]
+            record["schema_valid"] = error.code == ErrorCode.OFF_TOPIC
+            record["assertions"] = _assertions(
+                case.expect.model_dump(mode="json", exclude_none=True),
+                {"type": expected[1], "first_turn_type": record["first_turn_type"]},
+            )
+            record["assertions"].append(
+                {"name": "model_outcome", "passed": False, "message": expected[1]}
+            )
+        else:
+            logger.exception("Evaluation case %s failed", case.id)
+            record["error"] = _safe_error(error)
+            record["assertions"].append(
+                {"name": "execution", "passed": False, "message": record["error"]["message"]}
+            )
     return record
 
 
@@ -456,7 +507,16 @@ async def execute(
         payload["cases"].append(record)
         _write_run(path, payload, prices)
         print("  PASS" if record["passed"] else "  FAIL", flush=True)
-    payload["complete"] = True
+        if record["error"] is not None:
+            print(
+                f"Stopping after {case.id}: case execution failed; "
+                "inspect the run and logs before continuing.",
+                file=sys.stderr,
+                flush=True,
+            )
+            break
+    else:
+        payload["complete"] = True
     payload["finished_at_utc"] = datetime.now(timezone.utc).isoformat()
     _write_run(path, payload, prices)
     report = summary_markdown(payload["summary"])
@@ -464,6 +524,10 @@ async def execute(
         f"# Evaluation run: {args.suite}, {args.prompt}\n\n{report}\n",
         encoding="utf-8",
     )
+    if payload["complete"] and any(record["suite"] == "diagnosis" for record in payload["cases"]):
+        from evals.langsmith_experiments import publish
+
+        await asyncio.to_thread(publish, payload)
     return path, payload
 
 
@@ -487,6 +551,9 @@ async def _run_selected(
 
 
 def main(argv: list[str] | None = None) -> int:
+    from evals.langsmith_experiments import _load_langsmith_env
+
+    _load_langsmith_env()
     args = _parser().parse_args(argv)
     if args.rerank is not None:
         # Must precede the first get_settings() call, which caches the environment.
@@ -502,6 +569,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         fixtures = local_preflight(cases, args.fixtures)
         prices = load_price_book(args.pricing_file)
+        os.environ["AWS_MAX_ATTEMPTS"] = "1"
         os.environ["DIAGNOSIS_PROMPT_VERSION"] = args.prompt
         from app.agent.prompts import load_diagnosis_prompt
 
@@ -525,7 +593,9 @@ def main(argv: list[str] | None = None) -> int:
     path, payload = completed
     print("\n" + summary_markdown(payload["summary"]))
     print(f"\nJSON: {path}\nSummary: {path.with_suffix('.md')}")
-    return 0 if all(record["passed"] for record in payload["cases"]) else 1
+    return 0 if payload["complete"] and all(
+        record["passed"] for record in payload["cases"]
+    ) else 1
 
 
 if __name__ == "__main__":

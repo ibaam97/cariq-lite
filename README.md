@@ -139,8 +139,8 @@ from the project root. Manual ingestion and isolation results belong in
 ## Evaluation
 
 The evaluation runner makes **real, potentially billable Bedrock calls**. It is
-never run by pytest or CI. The current live baseline and comparison status are
-in [evals/RESULTS.md](./evals/RESULTS.md); there are no live metrics yet.
+never run by pytest or CI. The current live baseline and comparison are in
+[evals/RESULTS.md](./evals/RESULTS.md).
 
 From the repository root, select the existing backend uv project and inspect
 the cases without making AWS calls:
@@ -178,14 +178,28 @@ documents. The local `evals/fixtures.json` contains IDs only and is gitignored.
 Each graph case creates a new persistent conversation, and photo cases upload
 processed images to the development S3 bucket.
 
-Before a full run, inspect the **actual** manual and fill the empty page lists
-in [diagnosis.jsonl](./evals/cases/diagnosis.jsonl) for `normal-engine-light`
-and `notinmanual-stereo`. Put consented test photos in `evals/images/` as
+Before a full run, verify the retrieval ground truth in
+[diagnosis.jsonl](./evals/cases/diagnosis.jsonl) against the **actual** manual.
+The current retrieval targets are phrases from the fictional Corolla sample;
+the aftermarket-stereo case requires low confidence instead of citing an
+unrelated page. Retrieval hits are checked against matching chunks in memory,
+without saving manual text. Put test photos in `evals/images/` as
 `dashboard.jpg`, `tyre.jpg`, `irrelevant.jpg`, and `blurry.jpg`; set
 `image_warning_names_any_of` to the actual dashboard light. Images are ignored
 by Git by default. If the KB does not return page metadata, page-hit accuracy
 cannot be measured and the affected cases need a documented ground-truth
 alternative; do not invent page numbers.
+
+The local evaluation photos are sourced as follows:
+
+- `dashboard.jpg`: [.kkursor's check-engine lamp](https://commons.wikimedia.org/wiki/File:Check_Engine.jpg),
+  CC0 1.0; `blurry.jpg` is a blurred, resized derivative.
+- `tyre.jpg`: [Stian Martinsen's flat tyre](https://commons.wikimedia.org/wiki/File:Flat_tire_2.jpg),
+  unmodified, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- `irrelevant.jpg`: [USDA apples](https://commons.wikimedia.org/wiki/File:Red_delicious_apples.jpg),
+  public domain.
+
+The car photos are from different vehicles, not necessarily the manual's car.
 
 The runner prints the selected case count and asks for `y`; `--yes` explicitly
 skips the confirmation. Filters limit cost:
@@ -198,6 +212,35 @@ uv run python -m evals.run --suite all --prompt v2
 # Retrieval A/B: same cases with reranking off, then on (needs bedrock:Rerank).
 uv run python -m evals.run --suite diagnosis --prompt v2 --group normal --rerank off
 uv run python -m evals.run --suite diagnosis --prompt v2 --group normal --rerank on
+```
+
+Optional Ragas metrics use the `evals/requirements-optional.txt` dependencies,
+a Bedrock judge model, and no OpenAI credentials. The command reruns only the
+normal and grounding cases and scores the retrieved contexts captured in
+memory; those measurements are separate from the full baseline:
+
+```bash
+uv venv evals/.venv
+uv pip install --python evals/.venv/bin/python \
+  -r backend/pyproject.toml -r evals/requirements-optional.txt
+AWS_MAX_ATTEMPTS=1 RAGAS_DO_NOT_TRACK=true \
+  PYTHONPATH=backend evals/.venv/bin/python -m evals.run_ragas --prompt v1
+AWS_MAX_ATTEMPTS=1 RAGAS_DO_NOT_TRACK=true \
+  PYTHONPATH=backend evals/.venv/bin/python -m evals.run_ragas --prompt v2
+```
+
+When `LANGSMITH_API_KEY` is set, each completed harness run can publish its
+synthetic cases, isolated experiment, and per-assertion pass/fail feedback to
+LangSmith. Without the key, publishing is skipped. Install the same optional
+dependencies and publish already completed runs with:
+
+```bash
+uv venv evals/.venv
+uv pip install --python evals/.venv/bin/python \
+  -r backend/pyproject.toml -r evals/requirements-optional.txt
+LANGSMITH_TRACING=false LANGCHAIN_TRACING_V2=false PYTHONPATH=backend \
+  evals/.venv/bin/python -m evals.langsmith_experiments \
+  evals/runs/<complete-v1-run>.json evals/runs/<complete-v2-run>.json
 ```
 
 `--rerank` overrides `RERANK_ENABLED` for the run; the run file records

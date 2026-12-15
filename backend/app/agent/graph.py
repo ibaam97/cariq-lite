@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from typing import Annotated, Literal, TypedDict
 from uuid import UUID
 
+from botocore.exceptions import BotoCoreError, ClientError
 from langchain_core.messages import (
     AIMessage,
     AnyMessage,
@@ -229,6 +230,7 @@ def build_graph(
             image_attached=state.get("image_bytes") is not None,
             user_id=UUID(str(configurable["user_id"])),
             llm_logger=configurable.get("llm_logger"),
+            **({"fail_fast_aws": True} if configurable.get("fail_fast_aws") else {}),
         )
         if verdict is None:
             return {"outcome": "topic_unavailable"}
@@ -315,6 +317,7 @@ def build_graph(
                 car_context=str(configurable.get("car_context", "")),
                 user_id=UUID(str(configurable["user_id"])),
                 llm_logger=configurable.get("llm_logger"),
+                **({"fail_fast_aws": True} if configurable.get("fail_fast_aws") else {}),
             )
             if current is None:
                 reasons.append("image_unreadable")
@@ -448,6 +451,10 @@ def build_graph(
                             car_id=car_id,
                             min_score=settings.retrieval_min_score,
                             user_id=user_id,
+                            **(
+                                {"fail_fast_aws": True}
+                                if configurable.get("fail_fast_aws") else {}
+                            ),
                         )
                         if not chunks:
                             content = (
@@ -475,6 +482,10 @@ def build_graph(
                 else:
                     raise ValueError(f"Unknown tool name: {name}")
             except Exception as error:
+                if configurable.get("fail_fast_aws") and isinstance(
+                    error, (BotoCoreError, ClientError)
+                ):
+                    raise
                 logger.warning(
                     "Agent tool call failed (tool=%s, call_id=%s): %s",
                     name,
@@ -621,6 +632,7 @@ def build_graph(
             result=state["result"],
             user_id=UUID(str(configurable["user_id"])),
             llm_logger=configurable.get("llm_logger"),
+            **({"fail_fast_aws": True} if configurable.get("fail_fast_aws") else {}),
         )
         reasons = list(state.get("review_reasons", []))
         if verdict is None:

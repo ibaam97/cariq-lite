@@ -77,6 +77,7 @@ async def run_topic_check(
     model_factory: Callable[[], Any] | None = None,
     llm_logger=None,
     timeout_seconds: float = TOPIC_CHECK_TIMEOUT_SECONDS,
+    fail_fast_aws: bool = False,
 ) -> TopicVerdict | None:
     settings = get_settings()
     llm_logger = llm_logger or log_llm_call
@@ -113,6 +114,8 @@ async def run_topic_check(
                 "Topic check attempt %s/%s failed: %s",
                 attempt + 1, TOPIC_CHECK_ATTEMPTS, error,
             )
+            if fail_fast_aws and isinstance(error, (BotoCoreError, ClientError)):
+                raise
         finally:
             usage = getattr(raw, "usage_metadata", None) or {}
             try:

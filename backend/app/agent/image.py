@@ -69,6 +69,7 @@ async def extract_image(
     llm_logger= None,
     timeout_seconds: float = IMAGE_EXTRACTION_TIMEOUT_SECONDS,
     attempts: int = IMAGE_EXTRACTION_ATTEMPTS,
+    fail_fast_aws: bool = False,
 ) -> ImageExtraction | None:
     settings = get_settings()
     llm_logger = llm_logger or log_llm_call
@@ -105,6 +106,8 @@ async def extract_image(
                 attempts,
                 caught,
             )
+            if fail_fast_aws and isinstance(caught, (BotoCoreError, ClientError)):
+                raise
         finally:
             usage = getattr(raw, "usage_metadata", None) or {}
             try:

@@ -17,6 +17,7 @@ from app.agent.graph import build_graph
 from app.agent.image import render_image_extraction
 from app.agent.judge import SAFE_FALLBACK_MESSAGE, SAFETY_JUDGE_PROMPT
 from app.agent.prompts import load_diagnosis_prompt
+from app.agent.retrieval import SourceChunk
 from app.agent.topic import OFF_TOPIC_MESSAGE, TOPIC_UNAVAILABLE_MESSAGE
 from app.core.config import get_settings
 from app.core.errors import AppError, ErrorCode
@@ -341,6 +342,8 @@ async def run_turn(
     *,
     llm_logger: Callable[..., Awaitable[None] | None] | None = None,
     turn_observer: Callable[[TurnMetrics], None] | None = None,
+    source_observer: Callable[[list[SourceChunk]], None] | None = None,
+    fail_fast_aws: bool = False,
 ) -> dict:
     conversation = await _get_conversation_for_turn(db, user_id, conversation_id)
     if conversation.status != "active":
@@ -419,6 +422,7 @@ async def run_turn(
             "user_id": str(user_id),
             "conversation_id": str(conversation.id),
             "llm_logger": llm_logger if llm_logger is not None else log_llm_call,
+            "fail_fast_aws": fail_fast_aws,
             "diagnosis_prompt_version": prompt.version,
             "diagnosis_prompt_hash": prompt.sha256,
             "car_context": _car_context(conversation.car),
@@ -502,6 +506,8 @@ async def run_turn(
                     ),
                 }
             )
+        if source_observer is not None:
+            source_observer(list(output.get("sources", {}).values()))
         outcome = output.get("outcome")
         _remember_history_summary(conversation, output)
         if outcome == "off_topic":

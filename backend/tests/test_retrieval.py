@@ -37,3 +37,28 @@ async def test_search_manual_uses_configured_kb_search_type(monkeypatch, search_
             "filter": {"equals": {"key": "car_id", "value": str(car_id)}},
         }
     }
+
+
+@pytest.mark.asyncio
+async def test_eval_retrieval_disables_aws_sdk_retries(monkeypatch):
+    async def ready_documents(*_args):
+        return [SimpleNamespace(id=uuid4(), s3_key="manuals/a.pdf", filename="a.pdf")]
+
+    client = Mock()
+    client.retrieve.return_value = {"retrievalResults": []}
+    session = Mock()
+    session.client.return_value = client
+    monkeypatch.setattr(retrieval, "_ready_documents", ready_documents)
+    monkeypatch.setattr(retrieval, "aws_session", session)
+    monkeypatch.setattr(
+        retrieval, "settings",
+        SimpleNamespace(s3_uploads_bucket="bucket", kb_id="kb", kb_search_type="vector"),
+    )
+
+    await retrieval.search_manual(
+        "oil light", car_id=uuid4(), min_score=0.4, user_id=uuid4(),
+        fail_fast_aws=True,
+    )
+
+    assert session.client.call_args.kwargs["config"].retries["total_max_attempts"] == 1
+    client.retrieve.assert_called_once()

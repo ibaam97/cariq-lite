@@ -1,4 +1,5 @@
 const REVIEW_REASON_TEXT: Record<string, string> = {
+  validation_failed: "The assistant couldn't produce a reliable answer.",
   low_confidence: "The assistant isn't confident about this diagnosis.",
   no_sources: 'Not backed by your manual.',
   fabricated_citation: "Some cited sources couldn't be verified and were removed.",

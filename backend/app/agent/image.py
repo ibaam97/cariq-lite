@@ -12,10 +12,12 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import ValidationError
 
 from app.agent.prompts import load_prompt, render_prompt
+from app.agent.validation import describe_validation_error
 from app.core.config import get_settings
 from app.core.llm_provider import get_llm_provider
 from app.schemas.image import ImageExtraction
 from app.services.llm_logging import log_llm_call
+
 
 logger = logging.getLogger(__name__)
 IMAGE_EXTRACTION_PROMPT = load_prompt("image_extract_v1.md")
@@ -77,7 +79,8 @@ async def extract_image(
         ImageExtraction,
         include_raw=True,
     )
-    messages = _image_messages(image_bytes, car_context)
+    base_messages = _image_messages(image_bytes, car_context)
+    messages = base_messages
 
     for attempt in range(attempts):
         started = time.monotonic()
@@ -100,6 +103,14 @@ async def extract_image(
             ValueError,
         ) as caught:
             error = caught
+            if isinstance(caught, ValidationError):
+                # Error-aware retry: tell the model exactly which fields broke.
+                messages = [
+                    *base_messages,
+                    HumanMessage(
+                        content=describe_validation_error(caught, tool="image extraction")
+                    ),
+                ]
             logger.warning(
                 "Image extraction attempt %s/%s failed: %s",
                 attempt + 1,

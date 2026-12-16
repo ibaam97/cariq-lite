@@ -30,16 +30,18 @@ class CostRange(BaseModel):
 class LikelyCause(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    title: str = Field(max_length=120)
+    title: str = Field(max_length=120, description="Max 120 characters.")
     likelihood: Literal["high", "medium", "low"]
-    explanation: str = Field(max_length=600)
+    explanation: str = Field(max_length=600, description="Max 600 characters.")
 
 
 class DiagnosisResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    summary: str = Field(max_length=300)
-    likely_causes: list[LikelyCause] = Field(min_length=1, max_length=3)
+    summary: str = Field(max_length=300, description="One or two sentences, max 300 characters.")
+    likely_causes: list[LikelyCause] = Field(
+        min_length=1, max_length=3, description="1 to 3 causes, most likely first."
+    )
     confidence: int = Field(ge=0, le=100)
     safety_critical: bool
     safety_category: SafetyCategory | None = None
@@ -51,7 +53,7 @@ class DiagnosisResult(BaseModel):
     ]
     sources: list[str] = Field(default_factory=list)
     missing_info: list[str] = Field(default_factory=list)
-    explanation_md: str = Field(max_length=2000)
+    explanation_md: str = Field(max_length=2000, description="Markdown, max 2000 characters.")
 
     @model_validator(mode="after")
     def validate_safety_and_grounding(self):
@@ -95,4 +97,4 @@ class AskUser(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    question: str = Field(max_length=300)
+    question: str = Field(max_length=300, description="One question, max 300 characters.")

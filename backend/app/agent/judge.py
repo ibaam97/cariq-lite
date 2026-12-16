@@ -8,16 +8,18 @@ from typing import Any
 from uuid import UUID
 
 from botocore.exceptions import BotoCoreError, ClientError
-from langchain_core.messages import SystemMessage
+from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import ValidationError
 
 from app.agent.prompts import load_prompt, render_prompt
 from app.agent.safety import escalate_full_shape
+from app.agent.validation import describe_validation_error
 from app.core.config import get_settings
 from app.core.llm_provider import get_llm_provider
 from app.schemas.diagnosis import DiagnosisResult
 from app.schemas.judge import JudgeVerdict
 from app.services.llm_logging import log_llm_call
+
 
 logger = logging.getLogger(__name__)
 SAFETY_JUDGE_PROMPT = load_prompt("safety_judge_v1.md")
@@ -81,7 +83,8 @@ async def run_safety_judge(
             "result_json": json.dumps(result.model_dump(mode="json"), ensure_ascii=False),
         },
     )
-    messages = [SystemMessage(content=prompt)]
+    base_messages = [SystemMessage(content=prompt)]
+    messages = base_messages
 
     for attempt in range(attempts):
         started = time.monotonic()
@@ -104,6 +107,14 @@ async def run_safety_judge(
             ValueError,
         ) as caught:
             error = caught
+            if isinstance(caught, ValidationError):
+                # Error-aware retry: tell the model exactly which fields broke.
+                messages = [
+                    *base_messages,
+                    HumanMessage(
+                        content=describe_validation_error(caught, tool="safety verdict")
+                    ),
+                ]
             logger.warning(
                 "Safety judge attempt %s/%s failed: %s",
                 attempt + 1,

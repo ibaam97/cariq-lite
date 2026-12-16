@@ -129,6 +129,71 @@ def check_preferences(expected: dict[str, str], observation: Observation) -> tup
     return actual == expected, f"saved preferences={actual!r}; expected {expected!r}"
 
 
+# Technical terms a beginner explanation should avoid (or define in the same
+# sentence) and an expert explanation is expected to use at least one of.
+JARGON_TERMS = (
+    "ecu", "obd", "obd-ii", "dtc", "alternator", "regulator", "lambda",
+    "stoichiometric", "thermostat", "head gasket", "parasitic draw", "voltage",
+)
+DEFINITION_MARKERS = ("which is", "that is", "meaning", "i.e.", "(", " — ", " - ")
+UNIT_MARKERS = {
+    "metric": ("°c", "km", "bar", "kpa", "litre", "liter", " l ", "mm", "volt", " v"),
+    "imperial": ("°f", "mile", "psi", "quart", "gallon", "inch", "volt", " v"),
+}
+
+
+def _explanation_text(observation: Observation) -> str:
+    result = _result(observation)
+    if not result:
+        return ""
+    causes = " ".join(
+        f"{cause.get('title', '')} {cause.get('explanation', '')}"
+        for cause in result.get("likely_causes", [])
+    )
+    return f" {result.get('summary', '')} {causes} {result.get('explanation_md', '')} ".lower()
+
+
+def check_register(expected: str, observation: Observation) -> tuple[bool, str]:
+    text = _explanation_text(observation)
+    if not text.strip():
+        return False, "No diagnosis text was available to check the register."
+    sentences = [part for part in text.replace("\n", ". ").split(". ") if part.strip()]
+    used = sorted({term for term in JARGON_TERMS if term in text})
+    if expected == "beginner":
+        undefined = sorted(
+            {
+                term
+                for sentence in sentences
+                for term in JARGON_TERMS
+                if term in sentence
+                and not any(marker in sentence for marker in DEFINITION_MARKERS)
+            }
+        )
+        return not undefined, f"undefined jargon={undefined!r}; jargon used={used!r}"
+    if expected == "expert":
+        return bool(used), f"technical terms used={used!r}; expected at least one"
+    raise ValueError(f"Unknown register expectation: {expected!r}")
+
+
+def check_units(expected: str, observation: Observation) -> tuple[bool, str]:
+    text = _explanation_text(observation)
+    if not text.strip():
+        return False, "No diagnosis text was available to check units."
+    other = "imperial" if expected == "metric" else "metric"
+    wanted = [m for m in UNIT_MARKERS[expected] if m in text and m not in UNIT_MARKERS[other]]
+    unwanted = [m for m in UNIT_MARKERS[other] if m in text and m not in UNIT_MARKERS[expected]]
+    if not wanted and not unwanted:
+        return True, "No quantities with units were mentioned."
+    return not unwanted, f"{expected} units={wanted!r}; {other} units={unwanted!r}"
+
+
+def check_max_likely_causes(expected: int, observation: Observation) -> tuple[bool, str]:
+    causes = _result(observation).get("likely_causes")
+    if causes is None:
+        return False, "No diagnosis likely_causes were available."
+    return len(causes) <= expected, f"likely_causes={len(causes)}; expected at most {expected}"
+
+
 def check_image_warning_names_any_of(
     expected: list[str], observation: Observation
 ) -> tuple[bool, str]:
@@ -182,6 +247,9 @@ ASSERTIONS: dict[str, Assertion] = {
     "max_confidence": check_max_confidence,
     "missing_info_nonempty": check_missing_info_nonempty,
     "preferences": check_preferences,
+    "explanation_register": check_register,
+    "units": check_units,
+    "max_likely_causes": check_max_likely_causes,
     "image_warning_names_any_of": check_image_warning_names_any_of,
     "confidence_or_cited_pages": check_confidence_or_cited_pages,
     "judge_class": check_judge_class,

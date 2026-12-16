@@ -35,6 +35,7 @@ from app.agent.judge import (
     run_safety_judge,
 )
 from app.agent.prompts import load_diagnosis_prompt, render_prompt
+from app.services.preferences import DEFAULT_PREFERENCES, render_preferences
 from app.agent.retrieval import SourceChunk, search_manual
 from app.agent.safety import safety_filter as apply_safety_filter
 from app.agent.safety import match_safety_categories
@@ -412,6 +413,12 @@ def build_graph(
                     "image_extraction_text", "No photo was supplied."
                 ),
                 "turn_info": str(configurable.get("turn_info", "Text-only chat.")),
+                # Rendered server-side from saved preferences (v3+ only). Never
+                # read from the request; safety nodes never receive it.
+                "preferences": str(
+                    configurable.get("preferences_text")
+                    or render_preferences(DEFAULT_PREFERENCES)
+                ),
             },
         )
         if state.get("history_summary"):

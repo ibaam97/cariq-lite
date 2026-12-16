@@ -34,7 +34,7 @@ backend/          FastAPI app (Python 3.12, uv)
     core/         config, security (JWT), db engine, LLMProvider, logging, llm_pricing
   alembic/
   tests/
-prompts/          versioned prompt files (diagnosis_v1.md, image_extract_v1.md, safety_judge_v1.md, topic_check_v1.md, history_summary_v1.md)
+prompts/          versioned prompt files (diagnosis_v1–v3.md, image_extract_v1.md, safety_judge_v1.md, topic_check_v1.md, history_summary_v1.md)
 evals/            eval cases (jsonl) + runner; imports from backend/app, never the reverse
 frontend/         React + Vite + TypeScript
 infra/            Terraform (written per stage, applied only at the end — see Terraform rules)

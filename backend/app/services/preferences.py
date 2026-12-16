@@ -13,6 +13,18 @@ DEFAULT_PREFERENCES = PreferencesUpdate(
 )
 
 
+def render_preferences(preferences: PreferencesUpdate | PreferencesResponse) -> str:
+    """Text block for the diagnosis prompt's {{preferences}} placeholder (v3+).
+
+    Contains only the three enum values, so no user free text reaches the prompt.
+    """
+    return (
+        f"experience_level: {preferences.experience_level}\n"
+        f"units: {preferences.units}\n"
+        f"detail_level: {preferences.detail_level}"
+    )
+
+
 def _response(preferences: UserPreference) -> PreferencesResponse:
     return PreferencesResponse.model_validate(preferences)
 

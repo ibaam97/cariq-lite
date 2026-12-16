@@ -52,6 +52,9 @@ class GraphExpectations(BaseModel):
     image_warning_names_any_of: list[NonemptyText] | None = None
     confidence_or_cited_pages: ConfidenceOrPages | None = None
     preferences: PreferenceFixture | None = None
+    explanation_register: Literal["beginner", "expert"] | None = None
+    units: Literal["metric", "imperial"] | None = None
+    max_likely_causes: int | None = Field(default=None, ge=1, le=3)
 
     @model_validator(mode="after")
     def require_assertions(self):

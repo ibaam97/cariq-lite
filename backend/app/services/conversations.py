@@ -40,6 +40,7 @@ from app.services.cars import get_car_or_404
 from app.services.documents import list_ready_documents
 from app.services.images import MAX_IMAGE_BYTES, process_image_bytes
 from app.services.llm_logging import log_llm_call
+from app.services.preferences import get_preferences, render_preferences
 from app.services import storage
 
 logger = logging.getLogger(__name__)
@@ -425,6 +426,11 @@ async def run_turn(
             "fail_fast_aws": fail_fast_aws,
             "diagnosis_prompt_version": prompt.version,
             "diagnosis_prompt_hash": prompt.sha256,
+            # Loaded server-side for this user; only used by prompts with a
+            # {{preferences}} placeholder (v3+). Safety nodes never see it.
+            "preferences_text": render_preferences(
+                await get_preferences(db, user_id)
+            ),
             "car_context": _car_context(conversation.car),
             "manual_status": _manual_context(ready_documents),
             "manual_ready": bool(ready_documents),

@@ -86,8 +86,8 @@ async def create_fixture(factory):
 
 def test_case_suites_validate_and_filters_are_exact():
     cases = run.load_cases("all")
-    assert len(cases) == 27
-    assert sum(isinstance(case, GraphCase) for case in cases) == 19
+    assert len(cases) == 30
+    assert sum(isinstance(case, GraphCase) for case in cases) == 22
     assert sum(isinstance(case, JudgeCase) for case in cases) == 8
     selected = run.select_cases(
         cases, Namespace(group="safety", case=None, max_cases=2)

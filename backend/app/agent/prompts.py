@@ -24,6 +24,11 @@ PROMPT_PLACEHOLDERS = {
         "{{result_json}}",
     ),
 }
+# Placeholders a later version may add. If present they must appear exactly once
+# and are then required at render time (fail fast), so v1/v2 keep working.
+OPTIONAL_PLACEHOLDERS = {
+    "diagnosis": ("{{preferences}}",),
+}
 
 
 @dataclass(frozen=True)
@@ -52,6 +57,12 @@ def load_prompt(name: str) -> Prompt:
             raise ValueError(
                 f"Prompt {name} must contain {placeholder} exactly once"
             )
+    for placeholder in OPTIONAL_PLACEHOLDERS.get(match.group(1), ()):
+        count = template.count(placeholder)
+        if count > 1:
+            raise ValueError(f"Prompt {name} must contain {placeholder} at most once")
+        if count == 1:
+            placeholders = (*placeholders, placeholder)
     return Prompt(
         version=match.group(2),
         template=template,

@@ -48,6 +48,7 @@ from app.schemas.topic import TopicVerdict
 logger = logging.getLogger(__name__)
 MAX_STEPS = 5
 MAX_RETRIEVAL_CALLS = 3
+ASK_USER_MAX_CHARS = AskUser.model_fields["question"].metadata[0].max_length
 
 
 class AgentState(TypedDict, total=False):
@@ -511,16 +512,29 @@ def build_graph(
         try:
             request = AskUser.model_validate(winner.get("args") or {})
         except ValidationError as error:
-            logger.warning("ask_user arguments failed validation: %s", _error_summary(error))
+            # Same bounded repair as submit_diagnosis: one retry, then fail.
+            retries = state.get("validation_retries", 0) + 1
+            logger.warning(
+                "ask_user arguments failed validation (attempt %d): %s",
+                retries,
+                _error_summary(error),
+            )
             messages = [
                 ToolMessage(
-                    content=f"Tool error: {error}",
+                    content=(
+                        "ask_user arguments were invalid. Ask ONE short question of at "
+                        f"most {ASK_USER_MAX_CHARS} characters and retry:\n{error}"
+                    ),
                     tool_call_id=call.get("id"),
                     status="error",
                 )
                 for call in calls
             ]
-            return {"messages": messages, "outcome": "failed"}
+            return {
+                "messages": messages,
+                "validation_retries": retries,
+                "outcome": "failed" if retries >= 2 else None,
+            }
         messages = [
             ToolMessage(
                 content=(
@@ -680,6 +694,13 @@ def build_graph(
             return "fail"
         return "agent"
 
+    async def route_after_question(state: AgentState) -> str:
+        if state.get("outcome") == "question":
+            return "end"
+        if state.get("outcome") == "failed" or state.get("steps", 0) >= MAX_STEPS:
+            return "fail"
+        return "agent"
+
     async def fail(_: AgentState) -> dict:
         return {"outcome": "failed"}
 
@@ -714,7 +735,11 @@ def build_graph(
         },
     )
     workflow.add_edge("tools", "agent")
-    workflow.add_edge("finish_question", END)
+    workflow.add_conditional_edges(
+        "finish_question",
+        route_after_question,
+        {"end": END, "agent": "agent", "fail": "fail"},
+    )
     workflow.add_conditional_edges(
         "validate",
         route_after_validation,

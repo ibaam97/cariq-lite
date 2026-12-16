@@ -578,6 +578,51 @@ async def test_ask_user_is_terminal_question():
     assert result["question"] == "When does the warning appear?"
 
 
+def ask_call(question, call_id="question-1"):
+    return AIMessage(
+        content="",
+        tool_calls=[
+            {"name": "ask_user", "args": {"question": question}, "id": call_id, "type": "tool_call"}
+        ],
+    )
+
+
+@pytest.mark.asyncio
+async def test_overlong_question_is_retried_once_with_the_limit_in_the_error():
+    model = ScriptedChatModel([ask_call("x" * 301), ask_call("Which light is on?", "question-2")])
+    graph = build_graph(model_factory(model), empty_retriever)
+
+    result = await graph.ainvoke(
+        {"messages": [HumanMessage(content="A warning appeared.")], "steps": 0},
+        config=base_config(),
+    )
+
+    assert result["outcome"] == "question"
+    assert result["question"] == "Which light is on?"
+    assert len(model.tool_choices) == 2
+    retry_feedback = next(
+        message for message in result["messages"]
+        if isinstance(message, ToolMessage) and message.tool_call_id == "question-1"
+    )
+    assert retry_feedback.status == "error"
+    assert "300 characters" in retry_feedback.content
+
+
+@pytest.mark.asyncio
+async def test_overlong_question_twice_fails_without_a_third_call():
+    model = ScriptedChatModel([ask_call("x" * 301), ask_call("y" * 301, "question-2")])
+    graph = build_graph(model_factory(model), empty_retriever)
+
+    result = await graph.ainvoke(
+        {"messages": [HumanMessage(content="A warning appeared.")], "steps": 0},
+        config=base_config(),
+    )
+
+    assert result["outcome"] == "failed"
+    assert len(model.tool_choices) == 2
+    assert result.get("question") is None
+
+
 @pytest.mark.asyncio
 async def test_llm_call_is_logged_with_prompt_identity_and_usage():
     model = ScriptedChatModel(

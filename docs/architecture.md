@@ -446,7 +446,7 @@ list-shaped `detail` and have no `code`.
 | Bedrock ingestion already running | Keep document pending with no job ID; polling can retry |
 | S3/Bedrock client failure | Log internal details; return a generic 502 or fail closed for the judge |
 | Diagnosis timeout | 504; do not persist a half turn |
-| Invalid diagnosis output | One bounded repair attempt; then retryable 503 (`diagnosis_failed`) and no conversation message persistence |
+| Invalid diagnosis output or clarifying question (e.g. over-long `ask_user`) | One bounded repair attempt; then retryable 503 (`diagnosis_failed`) and no conversation message persistence |
 | Image extraction timeout/invalid output twice | Continue with no extraction, `image_unreadable`, and a fixed context note |
 | Safety judge timeout/invalid output twice | Return the result flagged with `judge_unavailable` |
 | LLM telemetry insert failure | Log it; do not break the user request |

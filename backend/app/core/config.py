@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     rerank_model_id: str = "cohere.rerank-v3-5:0"
     # Rerank is not offered in every Bedrock region; call it elsewhere if needed.
     rerank_region: str | None = None
+    # Stage 9: background reconciliation of pending KB ingestion jobs.
+    reconcile_enabled: bool = False
+    reconcile_interval_seconds: int = Field(default=60, ge=10, le=3600)
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

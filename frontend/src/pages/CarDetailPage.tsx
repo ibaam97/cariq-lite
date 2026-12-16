@@ -19,6 +19,8 @@ export function CarDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [deleteCandidate, setDeleteCandidate] = useState<string | null>(null)
   const [hasPendingDocuments, setHasPendingDocuments] = useState(false)
+  const [replaceTarget, setReplaceTarget] = useState<Document | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -86,10 +88,24 @@ export function CarDetailPage() {
       return
     }
     setUploading(true)
+    setNotice(null)
     try {
-      const created = await api.uploadDocument(carId, file)
-      setDocuments((current) => [...current, created])
-      setHasPendingDocuments(created.status === 'pending' || hasPendingDocuments)
+      const target = replaceTarget
+      const saved = target
+        ? await api.replaceDocument(carId, target.id, file)
+        : await api.uploadDocument(carId, file)
+      if (documents.some((document) => document.id === saved.id)) {
+        // The server recognised identical content and did not re-ingest it.
+        setNotice('This manual is already up to date — nothing was re-uploaded.')
+      } else if (target) {
+        // The old version is superseded server-side; refresh the list to show it.
+        setDocuments(await api.getDocuments(carId))
+        setNotice(`Replaced ${target.filename}. The new version is being prepared for search.`)
+      } else {
+        setDocuments((current) => [...current, saved])
+      }
+      setHasPendingDocuments(saved.status === 'pending' || hasPendingDocuments)
+      setReplaceTarget(null)
       setFile(null)
       form.reset()
     } catch (caught) {
@@ -148,6 +164,7 @@ export function CarDetailPage() {
         <p className="muted">{car.year} · {formatMileage(car.mileage, preferences?.units ?? 'metric')}</p>
       </div>
       {error && <div className="alert error" role="alert">{error}</div>}
+      {notice && <div className="alert" role="status">{notice}</div>}
       {preferencesError && <div className="alert error" role="alert">Preferences could not be loaded: {preferencesError}</div>}
 
       <section className="panel stack manual-panel">
@@ -172,6 +189,14 @@ export function CarDetailPage() {
                   </div>
                   {document.error && <p className="document-error">{document.error}</p>}
                   {document.status === 'pending' && <p className="muted">Preparing this manual for search…</p>}
+                  {document.status === 'superseded' && (
+                    <p className="muted">
+                      Replaced{document.superseded_at ? ` on ${new Date(document.superseded_at).toLocaleDateString()}` : ''}; no longer used in answers.
+                    </p>
+                  )}
+                  {document.status === 'ready' && replaceTarget?.id !== document.id && (
+                    <button className="button secondary small" onClick={() => { setReplaceTarget(document); setNotice(null) }} style={{ marginTop: 9, marginRight: 8 }} type="button">Replace manual</button>
+                  )}
                   {deleteCandidate === document.id ? (
                     <div className="inline-actions" style={{ marginTop: 9 }}>
                       <span>Delete this manual?</span>
@@ -184,6 +209,12 @@ export function CarDetailPage() {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+        {replaceTarget && (
+          <div className="alert warning inline-actions" style={{ justifyContent: 'space-between' }}>
+            <span>Choose the new version of <strong>{replaceTarget.filename}</strong>. The old version stops being used once you upload.</span>
+            <button className="button secondary small" onClick={() => setReplaceTarget(null)} type="button">Cancel</button>
           </div>
         )}
         <form className="attachment-row" onSubmit={uploadManual}>
@@ -206,7 +237,7 @@ export function CarDetailPage() {
             />
           </label>
           <button className="button attachment-submit" disabled={!file || uploading} type="submit">
-            {uploading ? 'Uploading…' : 'Upload manual'}
+            {uploading ? 'Uploading…' : replaceTarget ? 'Replace manual' : 'Upload manual'}
           </button>
         </form>
       </section>

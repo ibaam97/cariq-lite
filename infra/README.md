@@ -132,6 +132,15 @@ disable and delete.
   distribution. Set `create_github_oidc_provider = false` if the account
   already has the GitHub OIDC provider.
 
+### Stage 9
+- No new resources. Manual replacement deletes the superseded PDF and its
+  metadata with the app role's existing `s3:DeleteObject` on the uploads
+  bucket, and reconciliation reuses `bedrock:StartIngestionJob`,
+  `bedrock:GetIngestionJob` and `bedrock:GetKnowledgeBaseDocuments`.
+- The API task receives `RECONCILE_ENABLED=true` and
+  `RECONCILE_INTERVAL_SECONDS=60`; the reconciliation loop runs inside the API
+  process and uses a Postgres advisory lock, so no scheduler is needed.
+
 ### Stage 10
 - Optional Bedrock Rerank for retrieved manual chunks, gated by
   `rerank_enabled` (default `false`). When enabled, the app policy gains

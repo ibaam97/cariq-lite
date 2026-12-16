@@ -1,5 +1,8 @@
+import asyncio
+import contextlib
 import logging
 import time
+from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
@@ -10,6 +13,7 @@ from app.api.cars import router as cars_router
 from app.api.conversations import router as conversations_router
 from app.api.documents import router as documents_router
 from app.api.preferences import router as preferences_router
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.logging import (
     bind_request_id,
@@ -23,7 +27,28 @@ from app.services import health as health_service
 configure_logging()
 logger = logging.getLogger("cariq.http")
 
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    settings = get_settings()
+    task = None
+    if settings.reconcile_enabled:
+        from app.core.db import SessionLocal
+        from app.services.reconcile import reconcile_forever
+
+        task = asyncio.create_task(
+            reconcile_forever(SessionLocal, settings.reconcile_interval_seconds)
+        )
+    try:
+        yield
+    finally:
+        if task is not None:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="CarIQ Lite API",
     openapi_url="/api/openapi.json",
     docs_url="/api/docs",

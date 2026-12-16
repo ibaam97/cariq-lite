@@ -204,6 +204,8 @@ resource "aws_ecs_task_definition" "api" {
         { name = "RERANK_ENABLED", value = tostring(var.rerank_enabled) },
         { name = "RERANK_MODEL_ID", value = var.rerank_model_id },
         { name = "RERANK_REGION", value = local.rerank_region },
+        { name = "RECONCILE_ENABLED", value = "true" },
+        { name = "RECONCILE_INTERVAL_SECONDS", value = "60" },
         { name = "LANGSMITH_TRACING", value = tostring(var.langsmith_tracing) },
         ], var.langsmith_tracing ? [
         { name = "LANGSMITH_PROJECT", value = var.langsmith_project },

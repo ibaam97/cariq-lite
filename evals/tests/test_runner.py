@@ -685,7 +685,7 @@ async def test_fixture_setup_reuses_owned_manual_without_copying_metadata(
         car = await create_car(
             db, user.id, CarCreate(make="Test", model="Car", year=2020, mileage=0)
         )
-        document = await documents.upload_document(db, user.id, car.id, "manual.pdf", b"%PDF-test")
+        document, _ = await documents.upload_document(db, user.id, car.id, "manual.pdf", b"%PDF-test")
         await documents.refresh_document_status(db, user.id, car.id, document.id)
         user_id, car_id = user.id, car.id
     fixture_path = tmp_path / "reuse.json"

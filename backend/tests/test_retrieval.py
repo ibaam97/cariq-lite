@@ -34,7 +34,12 @@ async def test_search_manual_uses_configured_kb_search_type(monkeypatch, search_
     assert config == {
         f"{search_type}SearchConfiguration": {
             "numberOfResults": 10,
-            "filter": {"equals": {"key": "car_id", "value": str(car_id)}},
+            "filter": {
+                "andAll": [
+                    {"equals": {"key": "car_id", "value": str(car_id)}},
+                    {"in": {"key": "document_id", "value": [str(document.id)]}},
+                ]
+            },
         }
     }
 

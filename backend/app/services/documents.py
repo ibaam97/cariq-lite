@@ -1,5 +1,7 @@
 import asyncio
+import hashlib
 import json
+from datetime import datetime, timezone
 import logging
 from io import BytesIO
 from uuid import UUID, uuid4
@@ -12,6 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.logging import log_event
 from app.models.document import Document
 from app.services import kb, storage
 from app.services.cars import get_car_or_404
@@ -22,6 +25,12 @@ MAX_DOCUMENTS_PER_CAR = 3
 FAILED_UPLOAD_REASON = "Document upload or Knowledge Base ingestion failed."
 AWS_FAILURE_DETAIL = "Document storage or Knowledge Base service is unavailable."
 SCANNED_PDF_DETAIL = "PDF has no text layer (scanned?). OCR is not supported."
+REPLACE_PENDING_DETAIL = "This manual is still processing; replace it once it is ready."
+ACTIVE_STATUSES = ("pending", "ready")
+
+
+def content_sha256(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
 
 
 async def validate_pdf_upload(file: UploadFile) -> bytes:
@@ -136,35 +145,50 @@ async def _cleanup_objects(bucket: str, keys: list[str], document_id: UUID) -> N
             )
 
 
-async def upload_document(
+async def _find_same_content(
+    db: AsyncSession, user_id: UUID, car_id: UUID, digest: str
+) -> Document | None:
+    result = await db.execute(
+        select(Document)
+        .where(
+            Document.user_id == user_id,
+            Document.car_id == car_id,
+            Document.content_sha256 == digest,
+            Document.status.in_(ACTIVE_STATUSES),
+        )
+        .order_by(Document.created_at.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
+def _metadata_key(s3_key: str) -> str:
+    return f"{s3_key}.metadata.json"
+
+
+async def _create_and_ingest(
     db: AsyncSession,
     user_id: UUID,
     car_id: UUID,
     filename: str,
     content: bytes,
+    digest: str,
+    *,
+    supersedes: Document | None = None,
 ) -> Document:
+    """Store a new manual, optionally superseding an old one, and start ONE sync.
+
+    A single ingestion job covers both the new object and the removal of the
+    superseded one, because the KB sync mirrors the S3 data source.
+    """
     bucket, _, _ = _aws_configuration()
-    await get_car_or_404(db, user_id, car_id)
-
-    count_result = await db.execute(
-        select(func.count(Document.id)).where(
-            Document.user_id == user_id,
-            Document.car_id == car_id,
-            Document.status.in_(["pending", "ready"]),
-        )
-    )
-    if count_result.scalar_one() >= MAX_DOCUMENTS_PER_CAR:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="A car can have at most 3 pending or ready documents.",
-        )
-
     document = Document(
         id=uuid4(),
         user_id=user_id,
         car_id=car_id,
         s3_key="",
         filename=filename[:255] or "manual.pdf",
+        content_sha256=digest,
     )
     document_id = document.id
     document.s3_key = f"manuals/{user_id}/{car_id}/{document_id}.pdf"
@@ -172,7 +196,7 @@ async def upload_document(
     await db.commit()
     await db.refresh(document)
 
-    metadata_key = f"{document.s3_key}.metadata.json"
+    metadata_key = _metadata_key(document.s3_key)
     metadata = json.dumps(
         {
             "metadataAttributes": {
@@ -192,9 +216,8 @@ async def upload_document(
         await asyncio.to_thread(
             storage.put_object, bucket, metadata_key, metadata, "application/json"
         )
-        ingestion_job_id = await asyncio.to_thread(kb.start_ingestion)
     except ClientError:
-        logger.exception("Document upload or ingestion failed (document_id=%s)", document_id)
+        logger.exception("Document upload failed (document_id=%s)", document_id)
         await _mark_upload_failed(db, document)
         await _cleanup_objects(bucket, uploaded_keys, document_id)
         raise HTTPException(
@@ -202,10 +225,120 @@ async def upload_document(
             detail=AWS_FAILURE_DETAIL,
         ) from None
 
+    if supersedes is not None:
+        # The old manual stops being retrievable immediately (retrieval only
+        # uses `ready` documents); its objects are removed so the next sync
+        # deletes its vectors. A failed delete is logged, never fatal.
+        supersedes.status = "superseded"
+        supersedes.superseded_at = datetime.now(timezone.utc)
+        await db.commit()
+        await _cleanup_objects(
+            bucket,
+            [supersedes.s3_key, _metadata_key(supersedes.s3_key)],
+            supersedes.id,
+        )
+        log_event(
+            logger,
+            "document_superseded",
+            document_id=str(supersedes.id),
+            replaced_by=str(document_id),
+        )
+
+    try:
+        ingestion_job_id = await asyncio.to_thread(kb.start_ingestion)
+    except ClientError:
+        logger.exception("Knowledge Base ingestion failed to start (document_id=%s)", document_id)
+        if supersedes is None:
+            await _mark_upload_failed(db, document)
+            await _cleanup_objects(bucket, uploaded_keys, document_id)
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=AWS_FAILURE_DETAIL,
+            ) from None
+        # The old manual is already gone; keep the new one pending so the
+        # status poll or reconciliation loop starts ingestion later.
+        ingestion_job_id = None
+
     document.ingestion_job_id = ingestion_job_id
     await db.commit()
     await db.refresh(document)
     return document
+
+
+async def upload_document(
+    db: AsyncSession,
+    user_id: UUID,
+    car_id: UUID,
+    filename: str,
+    content: bytes,
+) -> tuple[Document, bool]:
+    """Returns (document, created). Same content for the same car is not re-ingested."""
+    _aws_configuration()
+    await get_car_or_404(db, user_id, car_id)
+
+    digest = content_sha256(content)
+    existing = await _find_same_content(db, user_id, car_id, digest)
+    if existing is not None:
+        log_event(logger, "document_dedup_skip", document_id=str(existing.id))
+        return existing, False
+
+    count_result = await db.execute(
+        select(func.count(Document.id)).where(
+            Document.user_id == user_id,
+            Document.car_id == car_id,
+            Document.status.in_(ACTIVE_STATUSES),
+        )
+    )
+    if count_result.scalar_one() >= MAX_DOCUMENTS_PER_CAR:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A car can have at most 3 pending or ready documents.",
+        )
+
+    document = await _create_and_ingest(db, user_id, car_id, filename, content, digest)
+    return document, True
+
+
+async def replace_document(
+    db: AsyncSession,
+    user_id: UUID,
+    car_id: UUID,
+    document_id: UUID,
+    filename: str,
+    content: bytes,
+) -> tuple[Document, bool]:
+    """Replace a ready manual with a new version. Returns (document, created)."""
+    _aws_configuration()
+    old = await get_document_or_404(db, user_id, car_id, document_id)
+    digest = content_sha256(content)
+
+    if old.status in ACTIVE_STATUSES and old.content_sha256 == digest:
+        log_event(logger, "document_dedup_skip", document_id=str(old.id))
+        return old, False
+    if old.status == "pending":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=REPLACE_PENDING_DETAIL)
+    if old.status == "superseded":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This manual has already been replaced.",
+        )
+
+    duplicate = await _find_same_content(db, user_id, car_id, digest)
+    if duplicate is not None:
+        log_event(logger, "document_dedup_skip", document_id=str(duplicate.id))
+        return duplicate, False
+
+    supersedes = old if old.status == "ready" else None
+    if old.status == "failed":
+        # A failed upload holds no vectors; replacing it is just a fresh upload.
+        old.status = "superseded"
+        old.superseded_at = datetime.now(timezone.utc)
+        await db.commit()
+
+    document = await _create_and_ingest(
+        db, user_id, car_id, filename, content, digest, supersedes=supersedes
+    )
+    return document, True
 
 
 async def refresh_document_status(

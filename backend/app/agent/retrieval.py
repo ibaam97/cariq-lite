@@ -133,7 +133,20 @@ async def search_manual(
         retrievalConfiguration={
             f"{settings.kb_search_type}SearchConfiguration": {
                 "numberOfResults": RETRIEVE_RESULTS,
-                "filter": {"equals": {"key": "car_id", "value": str(car_id)}},
+                # Only the car's current READY manuals: superseded or pending
+                # versions can never be cited, even before the KB sync removes
+                # their vectors.
+                "filter": {
+                    "andAll": [
+                        {"equals": {"key": "car_id", "value": str(car_id)}},
+                        {
+                            "in": {
+                                "key": "document_id",
+                                "value": [str(document.id) for document in ready_documents],
+                            }
+                        },
+                    ]
+                },
             }
         },
     )

@@ -72,8 +72,9 @@ docker-compose.yml  local: api + postgres:16
 - `cars` (id, user_id FK cascade, make, model, year, mileage, created_at)
 - `documents` (id, user_id, car_id FK cascade, s3_key, filename,
   status `pending|ready|failed|superseded`, content_sha256 nullable,
-  ingestion_job_id, ingestion_retries int, error, created_at); at most one
-  `ready` document per car (partial unique index)
+  ingestion_job_id, ingestion_retries int, superseded_at nullable, error,
+  created_at); up to three pending/ready manuals per car, identical content
+  (same sha256) is never stored twice
 - `user_preferences` (user_id PK FK cascade, experience_level
   `beginner|intermediate|expert`, units `metric|imperial`, detail_level
   `brief|detailed`, updated_at)
@@ -145,7 +146,8 @@ START → topic_check → summarise_history → extract_image (skip if no image)
 
 **Tools:**
 - `search_manual(query: str)` — Bedrock KB `Retrieve` (10 candidates) with
-  metadata filter `car_id = <from config>`; with `RERANK_ENABLED` Bedrock Rerank
+  metadata filter `car_id = <from config>` AND `document_id` in the car's
+  ready documents; with `RERANK_ENABLED` Bedrock Rerank
   keeps the top 4 (any error → retrieval order), else top 5 by score. Returns
   chunks with id, text, source, page (if present).
 - `ask_user(question: str)` — TERMINAL. Ends the turn with a clarifying question.
@@ -293,9 +295,9 @@ Terraform in `infra/` is written **incrementally, one stage at a time**, and is
    changes explanation register, length and units ONLY. `safety_filter`,
    `safety_judge`, `review_flags` and the safety fields of `DiagnosisResult`
    never see or depend on them.
-9. Automated RAG updates: sha256 dedupe of uploads, replacing a ready manual
-   supersedes the old one (S3 objects deleted, one KB sync), retrieval filtered
-   by `car_id` AND the current ready `document_id`, and an in-process
+9. Automated RAG updates: sha256 dedupe of uploads, `PUT` on a ready manual
+   supersedes it (S3 objects deleted, one KB sync), retrieval filtered by
+   `car_id` AND `document_id` in the car's ready documents, and an in-process
    reconciliation loop (`RECONCILE_ENABLED`) that settles pending ingestion jobs
    and retries a failed one once. TF stage 9.
 10. Context: history summary budget (stored per conversation), Bedrock Rerank

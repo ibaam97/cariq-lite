@@ -190,6 +190,14 @@ export const api = {
       body,
     })
   },
+  replaceDocument(carId: string, documentId: string, file: File): Promise<Document> {
+    const body = new FormData()
+    body.append('file', file)
+    return apiRequest(
+      `/cars/${encodeURIComponent(carId)}/documents/${encodeURIComponent(documentId)}`,
+      { method: 'PUT', body },
+    )
+  },
   deleteDocument(carId: string, documentId: string): Promise<void> {
     return apiRequest(
       `/cars/${encodeURIComponent(carId)}/documents/${encodeURIComponent(documentId)}`,

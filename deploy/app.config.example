@@ -13,3 +13,6 @@ DIAGNOSIS_PROMPT_VERSION=v1
 # Cohere Rerank 3.5 is offered in us-east-1; use RERANK_REGION=eu-central-1 from eu-west-1.
 RERANK_ENABLED=false
 RERANK_MODEL_ID=cohere.rerank-v3-5:0
+# Stage 9: settle pending manual ingestion in the background (one runner via a DB lock).
+RECONCILE_ENABLED=true
+RECONCILE_INTERVAL_SECONDS=60

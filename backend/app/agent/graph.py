@@ -30,12 +30,20 @@ from app.agent.history import (
 from app.agent.image import extract_image as run_image_extraction
 from app.agent.image import render_image_extraction
 from app.agent.judge import (
+    SAFE_FALLBACK_MESSAGE,
     apply_judge_verdict,
     run_safety_judge,
 )
 from app.agent.prompts import load_diagnosis_prompt, render_prompt
+from app.services.preferences import DEFAULT_PREFERENCES, render_preferences
 from app.agent.retrieval import SourceChunk, search_manual
 from app.agent.safety import safety_filter as apply_safety_filter
+from app.agent.safety import match_safety_categories
+from app.agent.validation import (
+    describe_validation_error,
+    error_fields,
+    normalise_diagnosis_args,
+)
 from app.agent.topic import run_topic_check
 from app.core.config import get_settings
 from app.core.llm_provider import get_llm_provider
@@ -93,6 +101,7 @@ HISTORY_SUMMARY_HEADER = (
     "shown verbatim):"
 )
 REVIEW_REASON_ORDER = (
+    "validation_failed",
     "low_confidence",
     "no_sources",
     "step_forced",
@@ -206,7 +215,35 @@ def _error_summary(error: ValidationError) -> str:
 
 
 def _format_validation_error(error: ValidationError) -> str:
-    return f"DiagnosisResult validation failed. Correct the result and retry:\n{error}"
+    return describe_validation_error(error, tool="submit_diagnosis")
+
+
+def _safety_fallback_result(category: str) -> DiagnosisResult:
+    """Server-written result used when a safety-category turn cannot be validated.
+
+    It is persisted as ``blocked`` (body withheld), so the user only ever sees
+    the fixed SAFE_FALLBACK_MESSAGE. Nothing here comes from the model.
+    """
+    return DiagnosisResult(
+        summary="No reliable diagnosis could be produced for a safety-related symptom.",
+        likely_causes=[
+            {
+                "title": "Unverified safety-related fault",
+                "likelihood": "low",
+                "explanation": "The assistant could not produce a valid diagnosis.",
+            }
+        ],
+        confidence=0,
+        safety_critical=True,
+        safety_category=category,
+        can_drive="unknown",
+        difficulty="professional_only",
+        diy_cost=None,
+        recommended_next_step="seek_professional_urgent",
+        sources=[],
+        missing_info=["A valid diagnosis could not be produced."],
+        explanation_md=SAFE_FALLBACK_MESSAGE,
+    )
 
 
 def _source_text(source_id: str, chunk: SourceChunk) -> str:
@@ -376,6 +413,12 @@ def build_graph(
                     "image_extraction_text", "No photo was supplied."
                 ),
                 "turn_info": str(configurable.get("turn_info", "Text-only chat.")),
+                # Rendered server-side from saved preferences (v3+ only). Never
+                # read from the request; safety nodes never receive it.
+                "preferences": str(
+                    configurable.get("preferences_text")
+                    or render_preferences(DEFAULT_PREFERENCES)
+                ),
             },
         )
         if state.get("history_summary"):
@@ -519,11 +562,19 @@ def build_graph(
                 retries,
                 _error_summary(error),
             )
+            log_event(
+                logger,
+                "structured_output_invalid",
+                node="ask_user",
+                attempt=retries,
+                errors=error_fields(error),
+            )
             messages = [
                 ToolMessage(
                     content=(
-                        "ask_user arguments were invalid. Ask ONE short question of at "
-                        f"most {ASK_USER_MAX_CHARS} characters and retry:\n{error}"
+                        describe_validation_error(error, tool="ask_user")
+                        + f"\nAsk ONE short question of at most {ASK_USER_MAX_CHARS} "
+                        "characters."
                     ),
                     tool_call_id=call.get("id"),
                     status="error",
@@ -556,9 +607,38 @@ def build_graph(
     async def validate(state: AgentState) -> dict:
         calls = _tool_calls(state)
         winner = _required_tool_call(calls, "submit_diagnosis")
+        args = winner.get("args") or {}
+        validation_error: ValidationError | None = None
         try:
-            result = DiagnosisResult.model_validate(winner.get("args") or {})
-        except ValidationError as error:
+            result = DiagnosisResult.model_validate(args)
+        except ValidationError as first_error:
+            validation_error = first_error
+            # Safe-direction repair only (more cautious, never less). If it
+            # still fails, fall through to the bounded, error-aware retry.
+            repaired, changes = normalise_diagnosis_args(args)
+            result = None
+            if changes:
+                try:
+                    result = DiagnosisResult.model_validate(repaired)
+                except ValidationError:
+                    result = None
+            if result is not None:
+                log_event(
+                    logger,
+                    "diagnosis_normalised",
+                    changes=changes,
+                    errors=error_fields(first_error),
+                )
+        if result is None:
+            assert validation_error is not None
+            error = validation_error
+            log_event(
+                logger,
+                "structured_output_invalid",
+                node="submit_diagnosis",
+                attempt=state.get("validation_retries", 0) + 1,
+                errors=error_fields(error),
+            )
             logger.warning(
                 "submit_diagnosis failed validation (attempt %d): %s",
                 state.get("validation_retries", 0) + 1,
@@ -701,8 +781,40 @@ def build_graph(
             return "fail"
         return "agent"
 
-    async def fail(_: AgentState) -> dict:
-        return {"outcome": "failed"}
+    async def fail(state: AgentState) -> dict:
+        # Fail closed for safety: if the driver described a safety-category
+        # symptom, never end with a bare error. Persist a server-written,
+        # withheld result and show only the fixed safe fallback.
+        user_messages = state.get("user_messages")
+        if user_messages is None:
+            user_messages = [
+                str(message.content)
+                for message in state.get("messages", [])
+                if isinstance(message, HumanMessage)
+            ]
+        matches = match_safety_categories(
+            user_messages, state.get("image_extractions", [])
+        )
+        if not matches:
+            return {"outcome": "failed"}
+        log_event(
+            logger,
+            "safety_fallback_after_failure",
+            categories=[match["category"] for match in matches],
+        )
+        return {
+            "outcome": "blocked",
+            "blocked": True,
+            "result": _safety_fallback_result(matches[0]["category"]),
+            "origin": "turn_forced",
+            "safety_filter_matches": matches,
+            "review_reasons": [
+                reason
+                for reason in REVIEW_REASON_ORDER
+                if reason in {"validation_failed", "safety_escalated_by_filter", "no_sources"}
+            ],
+            "needs_review": True,
+        }
 
     workflow = StateGraph(AgentState)
     workflow.add_node("topic_check", check_topic)

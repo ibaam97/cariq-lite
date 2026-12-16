@@ -272,6 +272,7 @@ p { line-height: 1.58; }
 .badge.ready, .badge.yes { border-color: #c8e3d3; background: #eaf6ee; color: #225d40; }
 .badge.pending, .badge.caution { border-color: #ead7ac; background: #fff6e2; color: #79550e; }
 .badge.failed, .badge.no, .badge.review { border-color: #e8c4c0; background: #fff0ee; color: #8a332e; }
+.badge.superseded { border-color: #d9dde3; background: #f3f4f6; color: #5b6470; text-decoration: line-through; }
 .badge.unknown { background: #edf1f2; color: #56696e; }
 
 .document-row {

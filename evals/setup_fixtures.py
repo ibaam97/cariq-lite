@@ -159,7 +159,7 @@ async def setup(args: argparse.Namespace) -> dict:
         elif len(documents) > 1:
             raise ValueError("The manual car has multiple documents; supply --document-id.")
         elif manual_content is not None and args.manual is not None:
-            document = await upload_document(
+            document, _created = await upload_document(
                 db, user_id, manual_car.id, args.manual.name, manual_content
             )
         else:

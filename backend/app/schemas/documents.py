@@ -11,7 +11,8 @@ class DocumentResponse(BaseModel):
     id: UUID
     car_id: UUID
     filename: str
-    status: Literal["pending", "ready", "failed"]
+    status: Literal["pending", "ready", "failed", "superseded"]
     ingestion_job_id: str | None
     error: str | None
+    superseded_at: datetime | None = None
     created_at: datetime

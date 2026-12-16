@@ -124,3 +124,48 @@ def test_optional_expectations_and_unknown_fields(observation):
     assert all(check.passed for check in checks)
     with pytest.raises(ValueError, match="Unknown expectation"):
         score_expectations({"not_a_real_assertion": True}, observation)
+
+
+def _obs(summary="", explanation="", causes=None):
+    return {
+        "type": "result",
+        "result": {
+            "summary": summary,
+            "explanation_md": explanation,
+            "likely_causes": causes or [{"title": "Cause", "explanation": "Detail"}],
+        },
+    }
+
+
+def test_beginner_register_allows_defined_jargon_only():
+    from evals.scoring import check_register
+
+    defined = _obs(explanation="The alternator, which is the part that charges the battery, may be failing.")
+    undefined = _obs(explanation="Check the alternator output and regulator.")
+
+    assert check_register("beginner", defined)[0] is True
+    assert check_register("beginner", undefined)[0] is False
+
+
+def test_expert_register_needs_a_technical_term():
+    from evals.scoring import check_register
+
+    assert check_register("expert", _obs(explanation="Alternator output is likely low."))[0]
+    assert not check_register("expert", _obs(explanation="The charging part may be weak."))[0]
+
+
+def test_units_flag_the_wrong_system_and_allow_no_quantities():
+    from evals.scoring import check_units
+
+    assert check_units("imperial", _obs(explanation="Tyre pressure should be 32 psi."))[0]
+    assert not check_units("imperial", _obs(explanation="Engine runs at 110 °C."))[0]
+    assert check_units("metric", _obs(explanation="Get it checked soon."))[0]
+
+
+def test_max_likely_causes():
+    from evals.scoring import check_max_likely_causes
+
+    two = _obs(causes=[{"title": "a", "explanation": "b"}] * 2)
+    three = _obs(causes=[{"title": "a", "explanation": "b"}] * 3)
+    assert check_max_likely_causes(2, two)[0]
+    assert not check_max_likely_causes(2, three)[0]

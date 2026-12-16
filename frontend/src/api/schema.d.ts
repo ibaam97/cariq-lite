@@ -102,7 +102,11 @@ export interface paths {
         };
         /** Get Document */
         get: operations["get_document_api_cars__car_id__documents__document_id__get"];
-        put?: never;
+        /**
+         * Replace Document
+         * @description Replace a manual with a new version; the old one is superseded.
+         */
+        put: operations["replace_document_api_cars__car_id__documents__document_id__put"];
         post?: never;
         /** Remove Document */
         delete: operations["remove_document_api_cars__car_id__documents__document_id__delete"];
@@ -244,6 +248,11 @@ export interface components {
             /** Image */
             image?: string | null;
         };
+        /** Body_replace_document_api_cars__car_id__documents__document_id__put */
+        Body_replace_document_api_cars__car_id__documents__document_id__put: {
+            /** File */
+            file: string;
+        };
         /** Body_upload_document_api_cars__car_id__documents_post */
         Body_upload_document_api_cars__car_id__documents_post: {
             /** File */
@@ -347,9 +356,15 @@ export interface components {
         };
         /** DiagnosisResult */
         DiagnosisResult: {
-            /** Summary */
+            /**
+             * Summary
+             * @description One or two sentences, max 300 characters.
+             */
             summary: string;
-            /** Likely Causes */
+            /**
+             * Likely Causes
+             * @description 1 to 3 causes, most likely first.
+             */
             likely_causes: components["schemas"]["LikelyCause"][];
             /** Confidence */
             confidence: number;
@@ -377,7 +392,10 @@ export interface components {
             sources?: string[];
             /** Missing Info */
             missing_info?: string[];
-            /** Explanation Md */
+            /**
+             * Explanation Md
+             * @description Markdown, max 2000 characters.
+             */
             explanation_md: string;
         };
         /** DiagnosisTurnResponse */
@@ -417,11 +435,13 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "pending" | "ready" | "failed";
+            status: "pending" | "ready" | "failed" | "superseded";
             /** Ingestion Job Id */
             ingestion_job_id: string | null;
             /** Error */
             error: string | null;
+            /** Superseded At */
+            superseded_at?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -469,14 +489,20 @@ export interface components {
         };
         /** LikelyCause */
         LikelyCause: {
-            /** Title */
+            /**
+             * Title
+             * @description Max 120 characters.
+             */
             title: string;
             /**
              * Likelihood
              * @enum {string}
              */
             likelihood: "high" | "medium" | "low";
-            /** Explanation */
+            /**
+             * Explanation
+             * @description Max 600 characters.
+             */
             explanation: string;
         };
         /** LoginRequest */
@@ -918,6 +944,42 @@ export interface operations {
             };
         };
     };
+    replace_document_api_cars__car_id__documents__document_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                car_id: string;
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_replace_document_api_cars__car_id__documents__document_id__put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     remove_document_api_cars__car_id__documents__document_id__delete: {
         parameters: {
             query?: never;
@@ -1012,7 +1074,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request Entity Too Large */
+            /** @description Content Too Large */
             413: {
                 headers: {
                     [name: string]: unknown;

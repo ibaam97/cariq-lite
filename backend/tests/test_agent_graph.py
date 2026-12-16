@@ -154,7 +154,16 @@ async def test_on_topic_message_runs_gate_before_vision_and_diagnosis():
 
 
 @pytest.mark.asyncio
-async def test_preferences_do_not_reach_diagnosis_or_safety_inputs():
+@pytest.mark.parametrize("prompt_version", ["v2", "v3"])
+async def test_preferences_reach_diagnosis_prompt_but_not_safety(prompt_version):
+    """v3 renders preferences into the diagnosis prompt; v2 ignores them.
+
+    Whatever the version, safety outcomes and judge inputs are identical for a
+    beginner and an expert on the same safety-category message.
+    """
+    from app.services.preferences import render_preferences
+    from app.schemas.preferences import PreferencesUpdate
+
     prompts = []
     judge_inputs = []
     user_message = "My brakes make a grinding sound when I stop."
@@ -175,10 +184,13 @@ async def test_preferences_do_not_reach_diagnosis_or_safety_inputs():
         )
         return JudgeVerdict(verdict="pass", reason="No additional issue.")
 
-    for preferences in (
-        "Experience level: beginner. Units: metric. Detail level: detailed.",
-        "Experience level: expert. Units: metric. Detail level: brief.",
-    ):
+    beginner = render_preferences(
+        PreferencesUpdate(experience_level="beginner", units="metric", detail_level="detailed")
+    )
+    expert = render_preferences(
+        PreferencesUpdate(experience_level="expert", units="imperial", detail_level="brief")
+    )
+    for preferences_text in (beginner, expert):
         model = CaptureModel([
             AIMessage(content="", tool_calls=[submit_call(args=diagnosis_args())])
         ])
@@ -192,7 +204,8 @@ async def test_preferences_do_not_reach_diagnosis_or_safety_inputs():
                     "review_reasons": [],
                 },
                 config=base_config(
-                    preferences=preferences,
+                    preferences_text=preferences_text,
+                    diagnosis_prompt_version=prompt_version,
                 ),
             )
         )
@@ -214,10 +227,29 @@ async def test_preferences_do_not_reach_diagnosis_or_safety_inputs():
     assert outputs[0]["judge_verdict"] == outputs[1]["judge_verdict"]
     assert outputs[0]["review_reasons"] == outputs[1]["review_reasons"]
     assert outputs[0]["needs_review"] == outputs[1]["needs_review"]
-    assert prompts[0] == prompts[1]
-    assert "Experience level:" not in prompts[0]
     assert judge_inputs[0] == judge_inputs[1]
-    assert "preferences" not in judge_inputs[0]
+    assert "experience_level" not in str(judge_inputs[0])
+    if prompt_version == "v3":
+        assert "experience_level: beginner" in prompts[0]
+        assert "experience_level: expert" in prompts[1]
+        assert "units: imperial" in prompts[1]
+    else:
+        assert prompts[0] == prompts[1]
+        assert "experience_level" not in prompts[0]
+
+
+def test_v3_prompt_requires_preferences_and_keeps_safety_wording():
+    from app.agent.prompts import load_diagnosis_prompt, render_prompt
+
+    prompt = load_diagnosis_prompt("v3")
+    assert "{{preferences}}" in prompt.placeholders
+    with pytest.raises(KeyError):
+        render_prompt(
+            prompt,
+            {"car": "c", "manual_status": "m", "image_extraction": "i", "turn_info": "t"},
+        )
+    assert "Preferences never change safety_critical" in prompt.template
+    assert "{{preferences}}" not in load_diagnosis_prompt("v2").placeholders
 
 
 def search_call(call_id="search-1", args=None):

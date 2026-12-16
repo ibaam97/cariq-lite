@@ -230,6 +230,36 @@ Chunk IDs are deduplicated and assigned turn-local labels (`S1`, `S2`, …); the
 server retains the label-to-chunk map for citation verification and response
 rendering.
 
+### Stage 9: keeping the Knowledge Base in sync
+
+Manuals change, and a stale or duplicated manual gives wrong or conflicting
+answers. Stage 9 keeps the KB aligned with what the user actually has:
+
+- **Content-hash dedupe.** Each upload's PDF bytes are hashed (sha256). If the
+  same car already has a pending or ready document with that hash, the API
+  returns it with `200` and does not upload or re-ingest anything.
+- **Replace, don't pile up.** `PUT /api/cars/{car_id}/documents/{document_id}`
+  uploads a new version of a ready manual. The old row becomes `superseded`
+  (with `superseded_at`), its PDF and `.metadata.json` are deleted from S3, and
+  ONE ingestion job is started: the S3 data-source sync both embeds the new file
+  and removes the deleted file's vectors. A pending manual cannot be replaced
+  (409) so two versions never race; a failed one is simply superseded.
+- **Only current manuals are retrievable.** Retrieval filters on `car_id` AND
+  `document_id IN (ready documents)`. A superseded manual can therefore never be
+  cited, even in the window before the sync removes its vectors. While the new
+  version is still pending, the car has no ready manual and the agent uses the
+  no-manual path rather than answering from the version the user replaced.
+- **Reconciliation.** With `RECONCILE_ENABLED=true` (on in ECS) an in-process
+  background task checks every pending document every
+  `RECONCILE_INTERVAL_SECONDS`, marks it ready or failed, starts ingestion when
+  none is running, and retries a failed ingestion exactly once
+  (`ingestion_retries`). A Postgres advisory lock keeps it to one runner when
+  several API tasks are up. In-process was chosen over EventBridge/Lambda
+  because it reuses the existing status code and needs no new infrastructure or
+  IAM; ingestion volume is tiny.
+- **Backfill.** `scripts/dedupe_documents.py` (dry run by default) hashes
+  pre-Stage-9 rows from S3 and supersedes duplicate ready copies.
+
 ## 8. Diagnosis workflow
 
 ### Conversation lifecycle

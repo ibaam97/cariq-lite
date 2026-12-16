@@ -276,9 +276,17 @@ later turns rather than silently changing the conversation's prompt.
 The Account page lets each user explicitly set experience level, units, and
 guidance length. Preferences are stored per user and can be reset with “Forget
 preferences”; chat messages never change them. They change interface labels,
-optional guidance and displayed vehicle mileage units, but not diagnosis prose.
-The diagnosis model and safety pipeline never receive preferences. Preference
-evals check persistence and safety; frontend tests check presentation. Apply the
+optional guidance and displayed vehicle mileage units. From diagnosis prompt
+**v3** they also shape the diagnosis prose: the server loads the user's saved
+values (never from the request) and renders them into the prompt's
+`{{preferences}}` block, which may change explanation register, length and
+units only. The safety filter, safety judge and review flags never receive
+preferences, and a test proves a beginner and an expert get identical safety
+outcomes for the same safety case. Conversations stay pinned to the prompt
+version they started with, so switching `DIAGNOSIS_PROMPT_VERSION` to `v3`
+only affects new chats. Preference evals check persistence, safety invariance,
+and (v3) behaviour: jargon defined for beginners, technical terms for experts,
+the chosen units, and at most two causes for brief answers. Apply the
 `a4c10e8f91b2` Alembic migration before deploying.
 Preference eval cases update saved preferences and therefore require the
 dedicated default eval account (`cariq-lite-eval@example.invalid`); they refuse

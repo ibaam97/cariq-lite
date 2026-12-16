@@ -76,12 +76,11 @@ def _result_text(result: DiagnosisResult) -> str:
     return f"{result.summary} {causes} {result.explanation_md}"
 
 
-def safety_filter(
-    result: DiagnosisResult,
-    user_messages: Iterable[str],
+def _signals(
+    texts: Iterable[str],
     image_extractions: Iterable[ImageExtraction | None],
-) -> tuple[DiagnosisResult, list[dict[str, object]], bool]:
-    signals = [*user_messages, _result_text(result)]
+) -> list[str]:
+    signals = list(texts)
     for extraction in image_extractions:
         if extraction is None:
             continue
@@ -93,9 +92,12 @@ def safety_filter(
         elif extraction.image_type == "leak":
             signals.append("fuel leak")
 
+    return signals
+
+
+def _match(signals: list[str]) -> list[dict[str, object]]:
     normalized_signals = [" ".join(signal.lower().split()) for signal in signals]
     matches: list[dict[str, object]] = []
-    first_category: SafetyCategory | None = None
     for category, keywords in SAFETY_KEYWORDS.items():
         matched = []
         for keyword in keywords:
@@ -104,8 +106,26 @@ def safety_filter(
                 matched.append(keyword)
         if matched:
             matches.append({"category": category, "keywords": matched})
-            if first_category is None:
-                first_category = category
+    return matches
+
+
+def match_safety_categories(
+    user_messages: Iterable[str],
+    image_extractions: Iterable[ImageExtraction | None] = (),
+) -> list[dict[str, object]]:
+    """Deterministic safety-category matches from user text and photo extraction only."""
+    return _match(_signals(user_messages, image_extractions))
+
+
+def safety_filter(
+    result: DiagnosisResult,
+    user_messages: Iterable[str],
+    image_extractions: Iterable[ImageExtraction | None],
+) -> tuple[DiagnosisResult, list[dict[str, object]], bool]:
+    matches = _match(_signals([*user_messages, _result_text(result)], image_extractions))
+    first_category: SafetyCategory | None = (
+        matches[0]["category"] if matches else None  # type: ignore[assignment]
+    )
 
     escalated = first_category is not None and not result.safety_critical
     if escalated:

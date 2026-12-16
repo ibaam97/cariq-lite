@@ -19,19 +19,24 @@ router = APIRouter(prefix="/cars/{car_id}/documents", tags=["documents"])
 @router.post("", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
 async def upload_document(
     car_id: UUID,
+    response: Response,
     file: Annotated[UploadFile, File()],
     _: Annotated[Car, Depends(get_car_or_404)],
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> Document:
     content = await documents.validate_pdf_upload(file)
-    return await documents.upload_document(
+    document, created = await documents.upload_document(
         db,
         user.id,
         car_id,
         file.filename or "manual.pdf",
         content,
     )
+    if not created:
+        # Same file already uploaded for this car: nothing new was ingested.
+        response.status_code = status.HTTP_200_OK
+    return document
 
 
 @router.get("", response_model=list[DocumentResponse])
@@ -55,6 +60,31 @@ async def get_document(
     return await documents.refresh_document_status(
         db, user.id, car_id, document_id
     )
+
+
+@router.put("/{document_id}", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
+async def replace_document(
+    car_id: UUID,
+    document_id: UUID,
+    response: Response,
+    file: Annotated[UploadFile, File()],
+    _: Annotated[Car, Depends(get_car_or_404)],
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> Document:
+    """Replace a manual with a new version; the old one is superseded."""
+    content = await documents.validate_pdf_upload(file)
+    document, created = await documents.replace_document(
+        db,
+        user.id,
+        car_id,
+        document_id,
+        file.filename or "manual.pdf",
+        content,
+    )
+    if not created:
+        response.status_code = status.HTTP_200_OK
+    return document
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)

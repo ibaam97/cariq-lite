@@ -34,7 +34,7 @@ backend/          FastAPI app (Python 3.12, uv)
     core/         config, security (JWT), db engine, LLMProvider, logging, llm_pricing
   alembic/
   tests/
-prompts/          versioned prompt files (diagnosis_v1.md, image_extract_v1.md, safety_judge_v1.md, topic_check_v1.md, history_summary_v1.md)
+prompts/          versioned prompt files (diagnosis_v1–v3.md, image_extract_v1.md, safety_judge_v1.md, topic_check_v1.md, history_summary_v1.md)
 evals/            eval cases (jsonl) + runner; imports from backend/app, never the reverse
 frontend/         React + Vite + TypeScript
 infra/            Terraform (written per stage, applied only at the end — see Terraform rules)
@@ -71,7 +71,13 @@ docker-compose.yml  local: api + postgres:16
 - `users` (id uuid, email unique, password_hash, created_at)
 - `cars` (id, user_id FK cascade, make, model, year, mileage, created_at)
 - `documents` (id, user_id, car_id FK cascade, s3_key, filename,
-  status `pending|ready|failed`, ingestion_job_id, error, created_at)
+  status `pending|ready|failed|superseded`, content_sha256 nullable,
+  ingestion_job_id, ingestion_retries int, superseded_at nullable, error,
+  created_at); up to three pending/ready manuals per car, identical content
+  (same sha256) is never stored twice
+- `user_preferences` (user_id PK FK cascade, experience_level
+  `beginner|intermediate|expert`, units `metric|imperial`, detail_level
+  `brief|detailed`, updated_at)
 - `conversations` (id, user_id, car_id, status `active|complete|closed`,
   prompt_version, prompt_hash, history_summary nullable,
   history_summary_through int, created_at)
@@ -140,7 +146,8 @@ START → topic_check → summarise_history → extract_image (skip if no image)
 
 **Tools:**
 - `search_manual(query: str)` — Bedrock KB `Retrieve` (10 candidates) with
-  metadata filter `car_id = <from config>`; with `RERANK_ENABLED` Bedrock Rerank
+  metadata filter `car_id = <from config>` AND `document_id` in the car's
+  ready documents; with `RERANK_ENABLED` Bedrock Rerank
   keeps the top 4 (any error → retrieval order), else top 5 by score. Returns
   chunks with id, text, source, page (if present).
 - `ask_user(question: str)` — TERMINAL. Ends the turn with a clarifying question.
@@ -154,6 +161,9 @@ START → topic_check → summarise_history → extract_image (skip if no image)
   context. Off-topic messages return a fixed 422 redirect; checker failure
   returns a retryable 503. Neither invokes downstream nodes nor persists a
   chat turn or consumes an image slot. Each attempt logs in `llm_calls`.
+- Diagnosis prompt v3+ receives a `{{preferences}}` block rendered
+  server-side from the user's saved preferences; it is never read from the
+  request body.
 - `car_id` / `user_id` are passed via `config["configurable"]`, read inside the
   tool. They are NEVER tool arguments the model can see or set.
 - `tool_choice` is "any" (every turn must be a tool call). On the final allowed
@@ -164,13 +174,6 @@ START → topic_check → summarise_history → extract_image (skip if no image)
   the server and deduped by KB chunk id; the server holds the S-id → chunk map.
 - Tool transcripts are not persisted; each turn rebuilds context from stored
   user/assistant text only.
-- `summarise_history` keeps the last `HISTORY_KEEP_TURNS` pairs verbatim and
-  folds older turns into one summary from a cheap model (`history_summary_v1.md`,
-  logged to `llm_calls`). The summary and covered-message count are stored on
-  the conversation and extended, never regenerated; it is appended to the
-  rendered diagnosis prompt (static hash unchanged). Older text within the
-  summary cap stays verbatim (no call). Summariser failure keeps verbatim
-  history. Log estimated input tokens before/after per turn.
 - `summarise_history` keeps the last `HISTORY_KEEP_TURNS` pairs verbatim and
   folds older turns into one summary from a cheap model (`history_summary_v1.md`,
   logged to `llm_calls`). The summary and covered-message count are stored on
@@ -267,8 +270,7 @@ Terraform in `infra/` is written **incrementally, one stage at a time**, and is
 | 4–5 | none |
 | 6 | frontend bucket, CloudFront (OAC) + `/api/*` behaviour to EC2 origin |
 | 7 | ECR API images, ECS Fargate service behind an ALB (CloudFront-only ingress), PostgreSQL-only EC2 host (SSM, no SSH), task/instance IAM, secrets container, log group |
-| 10 | `rerank_enabled` gate: `bedrock:Rerank` + `InvokeModel` on the reranker model ARN, `RERANK_*` task env |
-| 11 | `langsmith_tracing` on by default (key name only; value via CLI), structured-log docs |
+| 9 | none: reuses existing `s3:DeleteObject` on uploads and KB ingestion permissions; reconciliation runs in-process (`RECONCILE_*` task env) |
 | 10 | `rerank_enabled` gate: `bedrock:Rerank` + `InvokeModel` on the reranker model ARN, `RERANK_*` task env |
 | 11 | `langsmith_tracing` on by default (key name only; value via CLI), structured-log docs |
 
@@ -288,13 +290,16 @@ Terraform in `infra/` is written **incrementally, one stage at a time**, and is
 7. Deploy: use the documented `dev-` console path for the demo, write and
    validate Terraform stage 7 without applying it unless explicitly approved,
    then run the deployment smoke tests and document costs + cleanup.
-10. Context: history summary budget (stored per conversation), Bedrock Rerank
-    behind `RERANK_ENABLED` with fail-safe fallback, `--rerank on|off` eval
-    comparison in `evals/RESULTS.md`. TF stage 10.
-11. Observability: LangSmith tracing in prod via Secrets Manager with runs
-    tagged by conversation_id/prompt_version/node (ids only, never user
-    content), structured JSON logs with a `request_id` equal to the LangSmith
-    trace id, metrics SQL views (`metrics_*`) documented in the README.
+8. Preferences: user-set preferences on the account page. From diagnosis
+   prompt v3 they are rendered server-side into a `{{preferences}}` block that
+   changes explanation register, length and units ONLY. `safety_filter`,
+   `safety_judge`, `review_flags` and the safety fields of `DiagnosisResult`
+   never see or depend on them.
+9. Automated RAG updates: sha256 dedupe of uploads, `PUT` on a ready manual
+   supersedes it (S3 objects deleted, one KB sync), retrieval filtered by
+   `car_id` AND `document_id` in the car's ready documents, and an in-process
+   reconciliation loop (`RECONCILE_ENABLED`) that settles pending ingestion jobs
+   and retries a failed one once. TF stage 9.
 10. Context: history summary budget (stored per conversation), Bedrock Rerank
     behind `RERANK_ENABLED` with fail-safe fallback, `--rerank on|off` eval
     comparison in `evals/RESULTS.md`. TF stage 10.

@@ -79,6 +79,14 @@ def _make_chunk(result: dict[str, Any], filename_by_uri: dict[str, Any]) -> Sour
         "uri", ""
     )
     document = filename_by_uri.get(uri)
+    if document is None:
+        # Fall back to our own metadata attribute: some KB types report a
+        # location that doesn't match the S3 URI we stored, which used to leave
+        # chunks as "Unknown manual" with no document id (and zeroed the eval
+        # retrieval-hit metric, which requires a document id).
+        metadata_document_id = _metadata_value(metadata, "document_id")
+        if metadata_document_id is not None:
+            document = filename_by_uri.get(f"document_id:{metadata_document_id}")
     document_id = str(document.id) if document is not None else ""
     filename = document.filename if document is not None else "Unknown manual"
     text = (result.get("content") or {}).get("text") or ""
@@ -118,6 +126,9 @@ async def search_manual(
     filename_by_uri = {
         f"s3://{bucket}/{document.s3_key}": document for document in ready_documents
     }
+    filename_by_uri.update(
+        {f"document_id:{document.id}": document for document in ready_documents}
+    )
     client = (
         aws_session.client(
             "bedrock-agent-runtime",
@@ -133,7 +144,20 @@ async def search_manual(
         retrievalConfiguration={
             f"{settings.kb_search_type}SearchConfiguration": {
                 "numberOfResults": RETRIEVE_RESULTS,
-                "filter": {"equals": {"key": "car_id", "value": str(car_id)}},
+                # Only the car's current READY manuals: superseded or pending
+                # versions can never be cited, even before the KB sync removes
+                # their vectors.
+                "filter": {
+                    "andAll": [
+                        {"equals": {"key": "car_id", "value": str(car_id)}},
+                        {
+                            "in": {
+                                "key": "document_id",
+                                "value": [str(document.id) for document in ready_documents],
+                            }
+                        },
+                    ]
+                },
             }
         },
     )

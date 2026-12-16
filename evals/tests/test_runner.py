@@ -86,8 +86,8 @@ async def create_fixture(factory):
 
 def test_case_suites_validate_and_filters_are_exact():
     cases = run.load_cases("all")
-    assert len(cases) == 27
-    assert sum(isinstance(case, GraphCase) for case in cases) == 19
+    assert len(cases) == 30
+    assert sum(isinstance(case, GraphCase) for case in cases) == 22
     assert sum(isinstance(case, JudgeCase) for case in cases) == 8
     selected = run.select_cases(
         cases, Namespace(group="safety", case=None, max_cases=2)
@@ -685,7 +685,7 @@ async def test_fixture_setup_reuses_owned_manual_without_copying_metadata(
         car = await create_car(
             db, user.id, CarCreate(make="Test", model="Car", year=2020, mileage=0)
         )
-        document = await documents.upload_document(db, user.id, car.id, "manual.pdf", b"%PDF-test")
+        document, _ = await documents.upload_document(db, user.id, car.id, "manual.pdf", b"%PDF-test")
         await documents.refresh_document_status(db, user.id, car.id, document.id)
         user_id, car_id = user.id, car.id
     fixture_path = tmp_path / "reuse.json"

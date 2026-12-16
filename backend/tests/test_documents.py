@@ -234,8 +234,11 @@ async def test_failed_uploads_do_not_block_retry(client, fake_aws, monkeypatch):
 async def test_fourth_document_for_a_car_returns_409(
     client, fake_aws, monkeypatch, document_status
 ):
+    uploads = iter(range(10))
+
     async def accept_test_pdf(file):
-        return b"%PDF-1.7 test content"
+        # Distinct content per upload: identical bytes would be deduplicated.
+        return f"%PDF-1.7 test content {next(uploads)}".encode()
 
     monkeypatch.setattr(documents, "validate_pdf_upload", accept_test_pdf)
     monkeypatch.setattr(kb, "start_ingestion", lambda: "test-job-id")

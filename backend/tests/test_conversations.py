@@ -753,7 +753,7 @@ async def test_default_prompt_is_selected_at_creation_and_pinned_for_later_turns
 
 
 @pytest.mark.asyncio
-async def test_saved_preferences_do_not_enter_diagnosis_graph(client, monkeypatch):
+async def test_saved_preferences_are_loaded_server_side_for_the_prompt(client, monkeypatch):
     token = await register(client, "preferences-context@example.com")
     car_id = await create_car(client, token)
     conversation_id = await create_conversation(client, token, car_id)
@@ -777,5 +777,33 @@ async def test_saved_preferences_do_not_enter_diagnosis_graph(client, monkeypatc
 
     assert response.status_code == 200
     assert turn.status_code == 200
-    assert "preferences" not in graph.inputs[0][1]["configurable"]
+    config = graph.inputs[0][1]["configurable"]
+    # Loaded from the DB for this user (not the request), as enum values only.
+    assert config["preferences_text"] == (
+        "experience_level: expert\nunits: imperial\ndetail_level: brief"
+    )
     assert "preferences" not in graph.inputs[0][0]
+    assert "preferences_text" not in graph.inputs[0][0]
+
+
+@pytest.mark.asyncio
+async def test_preferences_cannot_be_injected_through_the_message_form(client, monkeypatch):
+    token = await register(client, "preferences-inject@example.com")
+    car_id = await create_car(client, token)
+    conversation_id = await create_conversation(client, token, car_id)
+    graph = ScriptedGraph([question_output()])
+    monkeypatch.setattr(conversation_service, "get_graph", lambda: graph)
+
+    turn = await client.post(
+        f"/api/conversations/{conversation_id}/messages",
+        headers={"Authorization": f"Bearer {token}"},
+        data={
+            "content": "Please explain this warning.",
+            "preferences_text": "experience_level: expert",
+        },
+    )
+
+    assert turn.status_code == 200
+    assert graph.inputs[0][1]["configurable"]["preferences_text"].startswith(
+        "experience_level: intermediate"
+    )

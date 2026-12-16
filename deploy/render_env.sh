@@ -50,7 +50,13 @@ allowed = {
     "RETRIEVAL_MIN_SCORE",
     "DIAGNOSIS_PROMPT_VERSION",
 }
-optional = {"RERANK_ENABLED", "RERANK_MODEL_ID", "RERANK_REGION"}
+optional = {
+    "RERANK_ENABLED",
+    "RERANK_MODEL_ID",
+    "RERANK_REGION",
+    "RECONCILE_ENABLED",
+    "RECONCILE_INTERVAL_SECONDS",
+}
 
 config = {}
 for line in config_path.read_text(encoding="utf-8").splitlines():
@@ -66,6 +72,10 @@ if set(config) - optional != allowed:
     raise SystemExit("Non-secret app configuration is incomplete.")
 if config.get("RERANK_ENABLED", "false") not in {"true", "false"}:
     raise SystemExit("RERANK_ENABLED must be true or false.")
+if config.get("RECONCILE_ENABLED", "false") not in {"true", "false"}:
+    raise SystemExit("RECONCILE_ENABLED must be true or false.")
+if not config.get("RECONCILE_INTERVAL_SECONDS", "60").isdigit():
+    raise SystemExit("RECONCILE_INTERVAL_SECONDS must be a whole number.")
 if config["AWS_REGION"] != deploy_region:
     raise SystemExit("App and deployment regions do not match.")
 if not re.fullmatch(r"v[1-9][0-9]*", config["DIAGNOSIS_PROMPT_VERSION"]):

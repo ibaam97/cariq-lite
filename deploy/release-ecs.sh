@@ -81,9 +81,38 @@ aws ecs update-service \
     --region "$AWS_REGION" \
     --query 'service.serviceName' \
     --output text
-aws ecs wait services-stable \
-    --cluster "$ECS_CLUSTER" \
-    --services "$ECS_SERVICE" \
-    --region "$AWS_REGION"
+# The CLI waiter is capped at 10 minutes; this rollout (health-check start
+# period plus ALB deregistration) can take longer. Poll the deployment state
+# instead and fail fast if the circuit breaker rolls back.
+deadline=$(( $(date +%s) + 20 * 60 ))
+while :; do
+    read -r rollout_state primary_revision <<<"$(
+        aws ecs describe-services \
+            --cluster "$ECS_CLUSTER" \
+            --services "$ECS_SERVICE" \
+            --region "$AWS_REGION" \
+            --query 'services[0].deployments[?status==`PRIMARY`] | [0].[rolloutState, taskDefinition]' \
+            --output text
+    )"
+    primary_revision="${primary_revision##*:}"
+    case "$rollout_state" in
+        COMPLETED)
+            if [[ "$primary_revision" == "$task_revision" ]]; then
+                break
+            fi
+            echo "Service settled on revision $primary_revision, not $task_revision." >&2
+            exit 1
+            ;;
+        FAILED)
+            echo "ECS deployment of revision $task_revision failed and was rolled back." >&2
+            exit 1
+            ;;
+    esac
+    if (( $(date +%s) >= deadline )); then
+        echo "ECS deployment did not stabilise within 20 minutes (state: $rollout_state)." >&2
+        exit 1
+    fi
+    sleep 20
+done
 
 printf 'Deployed image %s as task definition revision %s.\n' "$image_uri" "$task_revision"

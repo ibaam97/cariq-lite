@@ -67,3 +67,35 @@ async def test_eval_retrieval_disables_aws_sdk_retries(monkeypatch):
 
     assert session.client.call_args.kwargs["config"].retries["total_max_attempts"] == 1
     client.retrieve.assert_called_once()
+
+
+def test_chunk_falls_back_to_document_id_metadata_when_uri_does_not_match():
+    document = SimpleNamespace(id=uuid4(), s3_key="manuals/a.pdf", filename="a.pdf")
+    lookup = {
+        "s3://bucket/manuals/a.pdf": document,
+        f"document_id:{document.id}": document,
+    }
+    result = {
+        "content": {"text": "Check the charging system."},
+        "location": {"type": "CUSTOM", "customDocumentLocation": {"id": "x"}},
+        "metadata": {"document_id": str(document.id), "x-amz-bedrock-kb-chunk-id": "c1"},
+        "score": 0.8,
+    }
+
+    chunk = retrieval._make_chunk(result, lookup)
+
+    assert chunk.document_id == str(document.id)
+    assert chunk.filename == "a.pdf"
+
+
+def test_chunk_from_an_unknown_document_stays_unattributed():
+    result = {
+        "content": {"text": "x"},
+        "metadata": {"document_id": str(uuid4())},
+        "score": 0.5,
+    }
+
+    chunk = retrieval._make_chunk(result, {})
+
+    assert chunk.document_id == ""
+    assert chunk.filename == "Unknown manual"

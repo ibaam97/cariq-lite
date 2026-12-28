@@ -18,7 +18,7 @@ from app.schemas.topic import TopicVerdict
 from app.services.llm_logging import log_llm_call
 
 logger = logging.getLogger(__name__)
-TOPIC_CHECK_PROMPT = load_prompt("topic_check_v1.md")
+TOPIC_CHECK_PROMPT = load_prompt("topic_check_v2.md")
 TOPIC_CHECK_TIMEOUT_SECONDS = 12
 TOPIC_CHECK_ATTEMPTS = 2
 OFF_TOPIC_MESSAGE = (

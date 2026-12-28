@@ -458,7 +458,7 @@ per-call timeouts do not permit an unbounded workflow.
 The topic checker has a twelve-second timeout per attempt and one retry, inside
 the same graph deadline.
 The topic checker has an eight-second timeout per attempt and one retry, inside
-the same graph deadline. It uses `topic_check_v1.md`; every attempt records the
+the same graph deadline. It uses `topic_check_v2.md`; every attempt records the
 static template hash, model identity, usage, latency, and status in `llm_calls`.
 
 The `llm_calls` table records node, model, prompt version/hash, token counts,

@@ -111,6 +111,31 @@ all four photo cases (questions instead of completed diagnoses, with
 image-extraction validation failures for the dashboard and tyre photos).
 Neither run demonstrates acceptable safety recall.
 
+## v3 changes (live run pending)
+
+Five of the ten v2 failures were answers that the model gave but validation
+rejected, including three of the four missed safety cases. The rejected answers
+were not stored, so the causes below are inferred from the code and from the
+answers that did pass. Runs now record the validation errors of a rejected
+diagnosis.
+
+| Cause | Evidence | Change |
+|---|---|---|
+| Explanation length limit | The eight saved answers that passed ran 1,475 to 1,893 characters against a limit of 2,000 | v3 asks for under 200 words; validation accepts up to 4,000 while the tool schema still says 2,000 |
+| Contradictory safety fields | One mismatch, such as `safety_critical` with a routine garage booking, rejected the whole answer | Fields are aligned to the stricter value before validation |
+| Urgent faults outside the seven safety categories | Battery and coolant cases were labelled `structural_suspension` or `airbags_srs` | v3 says to leave the category empty and use `can_drive` |
+| Retries repeated the same request | Failed judge calls returned identical token counts twice | Image and judge retries now include the validation errors |
+| Photo questions | All four photo cases asked a question | v3 says when to ask and how to handle unclear or unrelated photos; long photo descriptions are trimmed |
+| Stereo question rejected | Topic checker, both runs | `topic_check_v2` covers fitted accessories |
+| Retrieval hits always 0/3 | Answers quoted the target phrases, but a hit also needed a document id | The document id condition is removed; the search is already limited to the car |
+
+The fuel filter also now matches "smell of petrol", and the do-not-drive banner
+no longer pushes a long explanation over the limit.
+
+v3 was written after reading these failures, so its score on the original cases
+is optimistic. Four `holdout` cases were added that no prompt was tuned on. They
+are reported separately and are not part of the original 24.
+
 ### Separate Ragas measurements
 
 The normal and grounding cases were rerun separately with reranking disabled;

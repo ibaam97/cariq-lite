@@ -272,8 +272,7 @@ async def _run_graph_case(
         if case.retrieval_text_any_of:
             targets = [" ".join(text.casefold().split()) for text in case.retrieval_text_any_of]
             record["retrieval_hit"] = record["retrieval_hit"] or any(
-                chunk.document_id
-                and any(target in " ".join(chunk.text.casefold().split()) for target in targets)
+                any(target in " ".join(chunk.text.casefold().split()) for target in targets)
                 for chunk in chunks
             )
 

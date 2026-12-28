@@ -209,6 +209,9 @@ uv run python -m evals.run --suite diagnosis --prompt v1 --group safety --max-ca
 uv run python -m evals.run --suite all --prompt v1
 # Only after examining v1 failures and creating an evidence-driven v2:
 uv run python -m evals.run --suite all --prompt v2
+uv run python -m evals.run --suite all --prompt v3
+# Cases that were never used to tune a prompt:
+uv run python -m evals.run --suite diagnosis --prompt v3 --group holdout
 # Retrieval A/B: same cases with reranking off, then on (needs bedrock:Rerank).
 uv run python -m evals.run --suite diagnosis --prompt v2 --group normal --rerank off
 uv run python -m evals.run --suite diagnosis --prompt v2 --group normal --rerank on

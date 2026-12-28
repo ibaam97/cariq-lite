@@ -191,3 +191,20 @@ async def test_search_manual_reranks_ten_candidates_when_enabled(monkeypatch, re
     assert len(rerank.rerank.call_args.kwargs["sources"]) == 8
     assert [item.kb_chunk_id for item in chunks] == ["chunk-6", "chunk-1"]
     assert chunks[0].rerank_score == 0.9
+
+
+@pytest.mark.asyncio
+async def test_search_manual_drops_repeated_passages(monkeypatch, ready):
+    response = retrieve_response(8)
+    for index, result in enumerate(response["retrievalResults"]):
+        result["content"]["text"] = f"passage {index // 2}"
+    client = Mock()
+    client.retrieve.return_value = response
+    monkeypatch.setattr(retrieval, "bedrock_runtime_client", client)
+    monkeypatch.setattr(retrieval, "settings", settings(rerank_enabled=False))
+
+    chunks = await retrieval.search_manual(
+        "coolant level", car_id=uuid4(), min_score=0.4, user_id=uuid4()
+    )
+
+    assert [item.kb_chunk_id for item in chunks] == ["chunk-0", "chunk-2", "chunk-4", "chunk-6"]

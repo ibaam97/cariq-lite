@@ -225,7 +225,8 @@ chat images under `images/` are not indexed as manual content.
 At query time, the retrieval service first confirms ready manual rows for the
 owned `user_id` and `car_id`. It then calls Bedrock `Retrieve` with a
 server-supplied `car_id` equality filter, asks for ten candidates, applies the
-configured minimum score, sorts by relevance, and returns at most five chunks.
+configured minimum score, sorts by relevance, drops repeated passages from
+duplicate uploads, and returns at most five chunks.
 Chunk IDs are deduplicated and assigned turn-local labels (`S1`, `S2`, …); the
 server retains the label-to-chunk map for citation verification and response
 rendering.

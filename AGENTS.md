@@ -143,8 +143,9 @@ START → topic_check → summarise_history → extract_image (skip if no image)
 **Tools:**
 - `search_manual(query: str)` — Bedrock KB `Retrieve` (10 candidates) with
   metadata filter `car_id = <from config>`; with `RERANK_ENABLED` Bedrock Rerank
-  keeps the top 4 (any error → retrieval order), else top 5 by score. Returns
-  chunks with id, text, source, page (if present).
+  keeps the top 4 (any error → retrieval order), else top 5 by score. Repeated
+  passages from duplicate uploads are dropped first. Returns chunks with id,
+  text, source, page (if present).
 - `ask_user(question: str)` — TERMINAL. Ends the turn with a clarifying question.
 - `submit_diagnosis(result: DiagnosisResult)` — TERMINAL. Input schema is the
   Pydantic model.

@@ -143,6 +143,7 @@ async def search_manual(
         if float(result.get("score") or 0) >= min_score
     ]
     chunks.sort(key=lambda chunk: chunk.score, reverse=True)
+    chunks = _unique_passages(chunks)
     if not getattr(settings, "rerank_enabled", False):
         return chunks[:KEEP_WITHOUT_RERANK]
     return await rerank_chunks(
@@ -151,6 +152,14 @@ async def search_manual(
         user_id=user_id,
         fail_fast_aws=fail_fast_aws,
     )
+
+
+def _unique_passages(chunks: list[SourceChunk]) -> list[SourceChunk]:
+    """Keep the best-scored copy when the same manual was uploaded more than once."""
+    unique: dict[str, SourceChunk] = {}
+    for chunk in chunks:
+        unique.setdefault(" ".join(chunk.text.split()), chunk)
+    return list(unique.values())
 
 
 def _rerank_region() -> str:

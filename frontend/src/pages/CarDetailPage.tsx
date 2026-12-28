@@ -142,14 +142,15 @@ export function CarDetailPage() {
   return (
     <main className="app-shell">
       <Header />
-      <div className="page-heading vehicle-heading">
-        <p className="eyebrow"><Link to="/cars">Your garage</Link> / vehicle</p>
+      <div className="page-heading garage-heading vehicle-heading">
+        <p className="eyebrow"><Link to="/cars">Back to your garage</Link></p>
         <h1>{car.make} {car.model}</h1>
-        <p className="muted">{car.year} · {formatMileage(car.mileage, preferences?.units ?? 'metric')}</p>
+        <p>{car.year}, {formatMileage(car.mileage, preferences?.units ?? 'metric')}</p>
       </div>
       {error && <div className="alert error" role="alert">{error}</div>}
       {preferencesError && <div className="alert error" role="alert">Preferences could not be loaded: {preferencesError}</div>}
 
+      <div className="garage-layout">
       <section className="panel stack manual-panel">
         <div>
           <h2>Vehicle manuals</h2>
@@ -172,16 +173,16 @@ export function CarDetailPage() {
                   </div>
                   {document.error && <p className="document-error">{document.error}</p>}
                   {document.status === 'pending' && <p className="muted">Preparing this manual for search…</p>}
-                  {deleteCandidate === document.id ? (
-                    <div className="inline-actions" style={{ marginTop: 9 }}>
-                      <span>Delete this manual?</span>
-                      <button className="button danger small" onClick={() => void deleteDocument(document.id)} type="button">Delete</button>
-                      <button className="button secondary small" onClick={() => setDeleteCandidate(null)} type="button">Keep</button>
-                    </div>
-                  ) : (
-                    <button className="button secondary small" onClick={() => setDeleteCandidate(document.id)} style={{ marginTop: 9 }} type="button">Delete manual</button>
-                  )}
                 </div>
+                {deleteCandidate === document.id ? (
+                  <div className="inline-actions">
+                    <span>Delete this manual?</span>
+                    <button className="button danger small" onClick={() => void deleteDocument(document.id)} type="button">Delete</button>
+                    <button className="button secondary small" onClick={() => setDeleteCandidate(null)} type="button">Keep</button>
+                  </div>
+                ) : (
+                  <button className="button secondary small" onClick={() => setDeleteCandidate(document.id)} type="button">Delete manual</button>
+                )}
               </div>
             ))}
           </div>
@@ -193,7 +194,7 @@ export function CarDetailPage() {
             </svg>
             <span className="file-copy">
               <strong>{file?.name ?? 'Choose a manual PDF'}</strong>
-              <span>{file ? 'Ready to upload' : 'PDF format · Up to 25 MB'}</span>
+              <span>{file ? 'Ready to upload' : 'PDF up to 25 MB'}</span>
             </span>
             <input
               accept=".pdf,application/pdf"
@@ -211,15 +212,17 @@ export function CarDetailPage() {
         </form>
       </section>
 
-      <section className="panel inline-actions chat-start-panel" style={{ justifyContent: 'space-between', marginTop: 18 }}>
-        <div>
-          <p className="eyebrow">Ask about a fault</p>
-          <h2>Start a chat</h2>
-        </div>
+      <section className="panel stack chat-start-panel">
+        <h2>Something not right?</h2>
+        <p>
+          Describe the fault or add a photo of a warning light.
+          {hasReadyManual && ' Answers can cite pages from your manual.'}
+        </p>
         <button className="button" disabled={startingChat} onClick={() => void startChat()} type="button">
           {startingChat ? 'Starting…' : 'Start a chat'}
         </button>
       </section>
+      </div>
     </main>
   )
 }

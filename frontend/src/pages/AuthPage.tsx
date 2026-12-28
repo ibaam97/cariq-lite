@@ -28,18 +28,15 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <main className="auth-wrap">
-      <header className="topbar">
-        <Link className="brand" to="/">
-          CarIQ <span>Lite</span>
-        </Link>
-      </header>
-      <div className="auth-spread">
+    <main className="auth-page">
       <aside className="manual-cover">
+        <Link className="brand" to="/">
+          CarIQ Lite
+        </Link>
         <h2>Start with your owner’s manual.</h2>
         <p>Describe a warning light, an unfamiliar sound or a change in how your car feels. See what your manual says about it.</p>
       </aside>
-      <section className="panel">
+      <section className="auth-form">
         <div>
           <h1>{registering ? 'Create your account' : 'Sign in to your garage'}</h1>
           <p className="muted">
@@ -87,7 +84,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           Questions? <a href="mailto:info@bamboostic.com">info@bamboostic.com</a>
         </p>
       </section>
-      </div>
     </main>
   )
 }

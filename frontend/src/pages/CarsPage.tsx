@@ -88,7 +88,7 @@ export function CarsPage() {
                 <Link className="panel car-card" key={car.id} to={`/cars/${car.id}`}>
                   <div>
                     <h2>{car.make} {car.model}</h2>
-                    <p className="muted">{car.year} · {formatMileage(car.mileage, preferences?.units ?? 'metric')}</p>
+                    <p className="muted">{car.year}, {formatMileage(car.mileage, preferences?.units ?? 'metric')}</p>
                   </div>
                   <span>Open vehicle</span>
                 </Link>

@@ -12,7 +12,7 @@ export function Header() {
   return (
     <header className="topbar">
       <Link className="brand" to="/cars">
-        CarIQ <span>Lite</span>
+        CarIQ Lite
       </Link>
       <nav className="topbar-actions" aria-label="Account navigation">
         <Link to="/account">Account</Link>

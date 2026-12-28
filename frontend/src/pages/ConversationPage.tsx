@@ -277,16 +277,23 @@ export function ConversationPage() {
     return <main className="app-shell"><Header /><p className="loading">Loading conversation…</p></main>
   }
 
+  // The result card repeats the closing assistant message, so show it only once.
+  const lastEntry = entries.at(-1)
+  const closingText = finalTurn?.kind === 'result' ? finalTurn.result.summary : finalTurn?.message
+  const visibleEntries = lastEntry?.role === 'assistant' && lastEntry.content === closingText
+    ? entries.slice(0, -1)
+    : entries
+
   return (
     <main className="app-shell">
       <Header />
-      <div className="page-heading">
+      <div className="page-heading chat-heading">
         <p className="eyebrow"><Link to={carId ? `/cars/${carId}` : '/cars'}>Back to {carId ? 'your car' : 'cars'}</Link></p>
         <h1>Vehicle chat</h1>
       </div>
       {error && <div className="alert error" role="alert">{error}</div>}
       {preferencesError && <div className="alert error" role="alert">Preferences could not be loaded: {preferencesError}</div>}
-      <section className="panel chat-panel">
+      <section className="chat-panel">
         {!error && entries.length === 0 && status === 'active' && (
           <div className="chat-intro">
             <h2>What changed with your car?</h2>
@@ -294,7 +301,7 @@ export function ConversationPage() {
           </div>
         )}
         <div className="chat-list" aria-live="polite">
-          {entries.map((entry) => (
+          {visibleEntries.map((entry) => (
             <div className={`chat-message ${entry.role}`} key={entry.key}>
               <span className="message-label">{entry.role === 'user' ? 'You' : 'CarIQ Lite'}</span>
               <p>{entry.content}</p>
@@ -339,11 +346,17 @@ export function ConversationPage() {
             <BlockedCard message={finalTurn.message} reviewReasons={finalTurn.reviewReasons} />
           )}
         </div>
+        {sending && (
+          <div className="chat-message assistant working">
+            <span className="working-lamp" aria-hidden="true" />
+            <p role="status">Analysing… {elapsedSeconds} s</p>
+          </div>
+        )}
 
         {status === 'complete' ? (
-          <div className="alert success">
+          <div className="chat-complete">
             This diagnosis is complete.{' '}
-            <Link to={carId ? `/cars/${carId}` : '/cars'}>Start a new chat</Link>
+            <Link className="button-link" to={carId ? `/cars/${carId}` : '/cars'}>Start a new chat</Link>
           </div>
         ) : (
           <form className="chat-composer" onSubmit={submitMessage}>
@@ -397,7 +410,6 @@ export function ConversationPage() {
                 {sending ? 'Analysing…' : 'Send message'}
               </button>
             </div>
-            {sending && <p className="muted" role="status">Analysing… {elapsedSeconds} s</p>}
           </form>
         )}
       </section>

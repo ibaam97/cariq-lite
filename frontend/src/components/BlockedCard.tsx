@@ -9,7 +9,7 @@ export function BlockedCard({
 }) {
   return (
     <section className="blocked-card" aria-label="Blocked diagnosis">
-      <div className="inline-actions" style={{ justifyContent: 'space-between' }}>
+      <div className="inline-actions">
         <h2>Diagnosis withheld</h2>
         <span className="badge review">Needs review</span>
       </div>

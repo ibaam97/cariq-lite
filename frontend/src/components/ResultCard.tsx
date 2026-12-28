@@ -6,6 +6,7 @@ import type {
   DiagnosisTurn,
   UserPreferences,
 } from '../api/client'
+import { InstrumentCluster } from './InstrumentCluster'
 import { ReviewReasons } from './ReviewReasons'
 
 type Source = NonNullable<Conversation['sources']>[number]
@@ -26,13 +27,6 @@ const safetyLabels: Record<string, string> = {
   structural_suspension: 'Structure / suspension',
   fuel_leak: 'Fuel leak',
 }
-
-const driveLabels = {
-  yes: 'Yes',
-  with_caution: 'With caution',
-  no: 'No',
-  unknown: 'Unknown',
-} as const
 
 const difficultyLabels = {
   diy_easy: 'Easy DIY',
@@ -56,8 +50,8 @@ export function ImageSummary({ extraction }: { extraction: ImageExtraction }) {
   return (
     <p className="image-note">
       What we saw in your photo: {extraction.image_type.replaceAll('_', ' ')}
-      {lights ? ` · ${lights}` : ''} · {extraction.quality} quality
-      {visibleText.length ? ` · Text: ${visibleText.join(', ')}` : ''}
+      {lights ? `, ${lights}` : ''}, {extraction.quality} quality
+      {visibleText.length ? `. Text: ${visibleText.join(', ')}` : ''}
     </p>
   )
 }
@@ -78,31 +72,33 @@ export function ResultCard({
   preferences?: UserPreferences | null
 }) {
   const cost = result.diy_cost
-  const lowConfidence = result.confidence < 40
-  const confidenceLabel = lowConfidence ? 'Low confidence' : `${result.confidence}% confidence`
 
   return (
     <article className="panel diagnosis-card" aria-label="Diagnosis result">
+      <InstrumentCluster confidence={result.confidence} needsReview={needsReview} verdict={result.can_drive} />
       {result.safety_critical && (
         <div className="safety-banner" role="alert">
           <strong>Safety-critical: {safetyLabels[result.safety_category ?? ''] ?? result.safety_category}</strong>
           Have this checked by a professional before driving.
         </div>
       )}
-      <div className="inline-actions" style={{ justifyContent: 'space-between' }}>
-        <h2>Diagnosis</h2>
-        <div className="inline-actions">
-          <span className={`badge ${result.can_drive === 'yes' ? 'yes' : result.can_drive === 'no' ? 'no' : result.can_drive === 'with_caution' ? 'caution' : 'unknown'}`}>
-            Can I drive? {driveLabels[result.can_drive]}
-          </span>
-          {needsReview && <span className="badge review">Needs review</span>}
-        </div>
-      </div>
-      <p>{result.summary}</p>
+      <h2 className="diagnosis-summary">{result.summary}</h2>
       {needsReview && <ReviewReasons reasons={reviewReasons} />}
       <section className="next-step">
-        <h3>Recommended next step</h3>
-        <p>{nextStepLabels[result.recommended_next_step]}</p>
+        <div>
+          <h3>Recommended next step</h3>
+          <p>{nextStepLabels[result.recommended_next_step]}</p>
+        </div>
+        <div className="next-step-facts">
+          <span className="badge">{difficultyLabels[result.difficulty]}</span>
+          {cost && (
+            <span className="badge">
+              DIY cost: {new Intl.NumberFormat(undefined, { style: 'currency', currency: cost.currency }).format(cost.min_minor / 100)}
+              {'–'}
+              {new Intl.NumberFormat(undefined, { style: 'currency', currency: cost.currency }).format(cost.max_minor / 100)}
+            </span>
+          )}
+        </div>
       </section>
 
       <section>
@@ -113,41 +109,14 @@ export function ResultCard({
         <ol className="cause-list">
           {result.likely_causes.map((cause, index) => (
             <li key={`${cause.title}-${index}`}>
-              <strong>{cause.title}</strong>
-              <span className="badge likelihood">{cause.likelihood}</span>
+              <div className="cause-title">
+                <strong>{cause.title}</strong>
+                <span className={`likelihood ${cause.likelihood}`}>{cause.likelihood} likelihood</span>
+              </div>
               <p>{cause.explanation}</p>
             </li>
           ))}
         </ol>
-      </section>
-
-      <section>
-        <h3>Confidence</h3>
-        <div className="confidence-row">
-          <span>{confidenceLabel}</span>
-          <div
-            className="confidence-track"
-            role="progressbar"
-            aria-label="Diagnosis confidence"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={result.confidence}
-          >
-            <div className={`confidence-fill ${lowConfidence ? 'low' : ''}`} style={{ width: `${result.confidence}%` }} />
-          </div>
-          <strong>{result.confidence}%</strong>
-        </div>
-      </section>
-
-      <section className="inline-actions">
-        <span className="badge">{difficultyLabels[result.difficulty]}</span>
-        {cost && (
-          <span className="badge">
-            DIY cost: {new Intl.NumberFormat(undefined, { style: 'currency', currency: cost.currency }).format(cost.min_minor / 100)}
-            {'–'}
-            {new Intl.NumberFormat(undefined, { style: 'currency', currency: cost.currency }).format(cost.max_minor / 100)}
-          </span>
-        )}
       </section>
 
       <section className="diagnosis-section">
@@ -165,7 +134,8 @@ export function ResultCard({
               const excerpt = sourceText(source, 'excerpt')
               return (
                 <li key={`${filename}-${page ?? 'na'}-${index}`}>
-                  <strong>{filename}{page ? `, p. ${page}` : ''}</strong>
+                  <strong>{filename}</strong>
+                  {page && <span className="source-page">Page {page}</span>}
                   {excerpt && <details><summary>Read excerpt</summary><p>{excerpt}</p></details>}
                 </li>
               )

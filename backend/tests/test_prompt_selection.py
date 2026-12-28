@@ -100,7 +100,7 @@ async def test_graph_uses_requested_prompt_for_model_and_telemetry(
     assert result["outcome"] == "question"
     assert logged[0]["prompt_version"] == "v99"
     assert logged[0]["prompt_hash"] == expected_hash
-    assert get_settings().diagnosis_prompt_version == "v3"
+    assert get_settings().diagnosis_prompt_version == "v4"
 
 
 def test_each_stage_uses_its_configured_model_id(monkeypatch):

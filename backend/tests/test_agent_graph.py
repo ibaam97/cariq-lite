@@ -654,7 +654,7 @@ async def test_llm_call_is_logged_with_prompt_identity_and_usage():
 
     assert len(logged) == 1
     assert logged[0]["node"] == "agent"
-    assert logged[0]["prompt_version"] == "v3"
+    assert logged[0]["prompt_version"] == "v4"
     assert len(logged[0]["prompt_hash"]) == 64
     assert logged[0]["input_tokens"] == 23
     assert logged[0]["output_tokens"] == 7

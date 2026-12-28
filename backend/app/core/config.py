@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     bedrock_topic_model_id: str | None = None
     # Cheap model for compressing older chat turns; falls back to topic, then judge.
     bedrock_summary_model_id: str | None = None
-    diagnosis_prompt_version: str = Field(default="v3", pattern=r"^v[1-9]\d*$")
+    diagnosis_prompt_version: str = Field(default="v4", pattern=r"^v[1-9]\d*$")
     retrieval_min_score: float = Field(default=0.4, ge=0, le=1)
     # Agent context budget: user/assistant turn pairs kept verbatim; older turns
     # are folded into one stored summary.

@@ -48,6 +48,10 @@ SAFETY_KEYWORDS: dict[SafetyCategory, tuple[str, ...]] = {
         "petrol smell",
         "diesel smell",
         "smell of fuel",
+        "smell of petrol",
+        "smell of diesel",
+        "smells of petrol",
+        "smells of diesel",
         "leaking fuel",
     ),
 }
@@ -67,6 +71,29 @@ def escalate_full_shape(
     if values["can_drive"] == "yes":
         values["can_drive"] = "unknown"
     return DiagnosisResult.model_validate(values)
+
+
+def align_safety_fields(args: dict) -> dict:
+    """Resolve contradictory diagnosis fields towards the stricter value.
+
+    The model can flag a hazard correctly and still pair it with, say, a routine
+    garage booking. Rejecting that answer loses the warning, so tighten it instead.
+    Nothing here can make a result less cautious.
+    """
+    values = dict(args)
+    if values.get("safety_category") is not None:
+        values["safety_critical"] = True
+    if values.get("safety_critical") is True:
+        values["difficulty"] = "professional_only"
+        values["recommended_next_step"] = "seek_professional_urgent"
+        if values.get("can_drive") == "yes":
+            values["can_drive"] = "unknown"
+    if values.get("difficulty") == "professional_only":
+        values["diy_cost"] = None
+    confidence = values.get("confidence")
+    if not values.get("sources") and isinstance(confidence, int):
+        values["confidence"] = min(confidence, 60)
+    return values
 
 
 def _result_text(result: DiagnosisResult) -> str:

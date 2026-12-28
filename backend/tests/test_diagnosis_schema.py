@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.schemas.diagnosis import CostRange, DiagnosisResult
+from app.schemas.diagnosis import MAX_EXPLANATION_LENGTH, CostRange, DiagnosisResult
 
 
 def valid_diagnosis(**changes):
@@ -130,4 +130,18 @@ def test_ungrounded_result_confidence_is_capped():
                 missing_info=["No manual passages available."],
                 confidence=61,
             )
+        )
+
+
+def test_slightly_long_explanation_is_kept():
+    result = DiagnosisResult.model_validate(valid_diagnosis(explanation_md="a" * 2300))
+    assert len(result.explanation_md) == 2300
+
+
+def test_tool_schema_advertises_a_lower_limit_than_the_one_enforced():
+    schema = DiagnosisResult.model_json_schema()
+    assert schema["properties"]["explanation_md"]["maxLength"] == 2000
+    with pytest.raises(ValidationError):
+        DiagnosisResult.model_validate(
+            valid_diagnosis(explanation_md="a" * (MAX_EXPLANATION_LENGTH + 1))
         )

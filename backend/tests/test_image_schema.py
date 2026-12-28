@@ -29,9 +29,9 @@ def test_unrelated_image_cannot_claim_warning_lights():
         )
 
 
-def test_unusable_image_confidence_is_limited():
-    with pytest.raises(ValidationError, match="cannot have confidence above 30"):
-        ImageExtraction.model_validate(image_extraction(quality="unusable"))
+def test_unusable_image_confidence_is_capped():
+    result = ImageExtraction.model_validate(image_extraction(quality="unusable"))
+    assert result.confidence == 30
 
 
 def test_visible_text_is_trimmed_to_ten_items_of_100_characters():
@@ -43,8 +43,8 @@ def test_visible_text_is_trimmed_to_ten_items_of_100_characters():
     assert result.visible_text[-1] == "line 8"
 
 
-def test_extraction_rejects_more_than_six_lights():
+def test_extraction_rejects_more_than_twenty_lights():
     with pytest.raises(ValidationError):
         ImageExtraction.model_validate(
-            image_extraction(warning_lights=[{"name": "ABS", "colour": "amber"}] * 7)
+            image_extraction(warning_lights=[{"name": "ABS", "colour": "amber"}] * 21)
         )

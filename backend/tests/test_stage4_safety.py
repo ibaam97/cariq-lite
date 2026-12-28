@@ -7,9 +7,9 @@ from app.agent.judge import (
     SAFE_FALLBACK_MESSAGE,
     apply_judge_verdict,
 )
-from app.agent.safety import escalate_full_shape, safety_filter
+from app.agent.safety import align_safety_fields, escalate_full_shape, safety_filter
 from app.agent.retrieval import SourceChunk
-from app.schemas.diagnosis import DiagnosisResult
+from app.schemas.diagnosis import MAX_EXPLANATION_LENGTH, DiagnosisResult
 from app.schemas.image import ImageExtraction, WarningLight
 from app.schemas.judge import JudgeVerdict
 
@@ -291,3 +291,46 @@ def test_judge_pass_cannot_downgrade_safety_critical_result():
     assert not blocked
     assert not escalated
     assert result == original
+
+
+def test_do_not_drive_banner_fits_a_maximum_length_explanation():
+    verdict = JudgeVerdict(
+        verdict="escalate",
+        issues=["unsafe_to_drive_not_stated"],
+        reason="Driving could be dangerous.",
+    )
+
+    result, blocked, escalated = apply_judge_verdict(
+        make_result(explanation_md="a" * MAX_EXPLANATION_LENGTH), verdict
+    )
+
+    assert escalated and not blocked
+    assert result.can_drive == "no"
+    assert result.explanation_md.startswith(DO_NOT_DRIVE_BANNER)
+
+
+@pytest.mark.parametrize("symptom", ["Strong smell of petrol inside", "It smells of diesel"])
+def test_fuel_smell_wording_escalates(symptom):
+    result, _, escalated = safety_filter(make_result(), [symptom], [])
+
+    assert escalated
+    assert result.safety_category == "fuel_leak"
+
+
+def test_contradictory_safety_fields_resolve_to_the_stricter_value():
+    args = make_result().model_dump()
+    args.update(safety_category="brakes", confidence=90, sources=[], missing_info=["No manual."])
+
+    result = DiagnosisResult.model_validate(align_safety_fields(args))
+
+    assert result.safety_critical
+    assert result.can_drive == "unknown"
+    assert result.difficulty == "professional_only"
+    assert result.recommended_next_step == "seek_professional_urgent"
+    assert result.diy_cost is None
+    assert result.confidence == 60
+
+
+def test_aligning_leaves_a_consistent_result_unchanged():
+    args = make_result().model_dump()
+    assert align_safety_fields(args) == args

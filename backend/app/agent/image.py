@@ -12,13 +12,14 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import ValidationError
 
 from app.agent.prompts import load_prompt, render_prompt
+from app.agent.repair import repair_message
 from app.core.config import get_settings
 from app.core.llm_provider import get_llm_provider
 from app.schemas.image import ImageExtraction
 from app.services.llm_logging import log_llm_call
 
 logger = logging.getLogger(__name__)
-IMAGE_EXTRACTION_PROMPT = load_prompt("image_extract_v1.md")
+IMAGE_EXTRACTION_PROMPT = load_prompt("image_extract_v2.md")
 IMAGE_EXTRACTION_TIMEOUT_SECONDS = 30
 IMAGE_EXTRACTION_ATTEMPTS = 2
 
@@ -77,7 +78,8 @@ async def extract_image(
         ImageExtraction,
         include_raw=True,
     )
-    messages = _image_messages(image_bytes, car_context)
+    base_messages = _image_messages(image_bytes, car_context)
+    messages = base_messages
 
     for attempt in range(attempts):
         started = time.monotonic()
@@ -89,7 +91,7 @@ async def extract_image(
                 output = await model.ainvoke(messages)
             parsed, raw, parsing_error = _structured_response(output)
             if parsing_error is not None:
-                raise ValueError(f"Image extraction output could not be parsed: {parsing_error}")
+                raise ValueError(f"Image extraction output could not be parsed: {parsing_error}") from parsing_error
             extraction = ImageExtraction.model_validate(parsed)
             return extraction
         except (
@@ -108,6 +110,8 @@ async def extract_image(
             )
             if fail_fast_aws and isinstance(caught, (BotoCoreError, ClientError)):
                 raise
+            if isinstance(caught, ValueError):
+                messages = [*base_messages, repair_message(caught)]
         finally:
             usage = getattr(raw, "usage_metadata", None) or {}
             try:

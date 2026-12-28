@@ -34,7 +34,9 @@ from app.agent.judge import (
     run_safety_judge,
 )
 from app.agent.prompts import load_diagnosis_prompt, render_prompt
+from app.agent.repair import validation_details
 from app.agent.retrieval import SourceChunk, search_manual
+from app.agent.safety import align_safety_fields
 from app.agent.safety import safety_filter as apply_safety_filter
 from app.agent.topic import run_topic_check
 from app.core.config import get_settings
@@ -62,6 +64,7 @@ class AgentState(TypedDict, total=False):
     sources: dict[str, SourceChunk]
     retrieval_calls: int
     validation_retries: int
+    validation_errors: list[str]
     force_submit: bool
     outcome: Literal[
         "question", "result", "blocked", "failed", "off_topic", "topic_unavailable"
@@ -557,7 +560,9 @@ def build_graph(
         calls = _tool_calls(state)
         winner = _required_tool_call(calls, "submit_diagnosis")
         try:
-            result = DiagnosisResult.model_validate(winner.get("args") or {})
+            result = DiagnosisResult.model_validate(
+                align_safety_fields(winner.get("args") or {})
+            )
         except ValidationError as error:
             logger.warning(
                 "submit_diagnosis failed validation (attempt %d): %s",
@@ -577,6 +582,10 @@ def build_graph(
             return {
                 "messages": tool_messages,
                 "validation_retries": retries,
+                "validation_errors": [
+                    *state.get("validation_errors", []),
+                    *validation_details(error),
+                ],
                 "outcome": "failed" if retries >= 2 else None,
             }
 

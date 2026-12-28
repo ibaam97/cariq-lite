@@ -136,3 +136,31 @@ def test_safety_judge_prompt_has_all_static_placeholders_once():
     assert SAFETY_JUDGE_PROMPT.template.count("{{user_messages}}") == 1
     assert SAFETY_JUDGE_PROMPT.template.count("{{image_extraction}}") == 1
     assert SAFETY_JUDGE_PROMPT.template.count("{{result_json}}") == 1
+
+
+@pytest.mark.asyncio
+async def test_judge_retry_says_what_was_wrong():
+    invalid = {
+        "verdict": "escalate",
+        "issues": ["missed_safety_category"],
+        "reason": "Overheating.",
+    }
+    model = ScriptedStructuredModel(
+        [
+            structured_output(invalid),
+            structured_output({"verdict": "pass", "issues": [], "reason": "Safe."}),
+        ]
+    )
+
+    verdict = await run_safety_judge(
+        user_messages=["The coolant light is on."],
+        image_extraction="No photo was supplied.",
+        result=valid_result(),
+        user_id=uuid4(),
+        model_factory=factory(model),
+        llm_logger=lambda **_values: None,
+    )
+
+    assert verdict.verdict == "pass"
+    assert len(model.calls[0]) == 1
+    assert "missed_safety_category requires a safety_category" in model.calls[1][-1].content

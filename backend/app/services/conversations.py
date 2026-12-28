@@ -492,6 +492,7 @@ async def run_turn(
                 {
                     "steps": output.get("steps", 0),
                     "retrieval_calls": output.get("retrieval_calls", 0),
+                    "validation_errors": output.get("validation_errors", []),
                     "fabricated_citation_count": output.get("fabricated_citation_count", 0),
                     "context_tokens_before": int(
                         budget.get("estimated_input_tokens_before", 0)

@@ -12,10 +12,11 @@ from langchain_core.messages import SystemMessage
 from pydantic import ValidationError
 
 from app.agent.prompts import load_prompt, render_prompt
+from app.agent.repair import repair_message
 from app.agent.safety import escalate_full_shape
 from app.core.config import get_settings
 from app.core.llm_provider import get_llm_provider
-from app.schemas.diagnosis import DiagnosisResult
+from app.schemas.diagnosis import MAX_EXPLANATION_LENGTH, DiagnosisResult
 from app.schemas.judge import JudgeVerdict
 from app.services.llm_logging import log_llm_call
 
@@ -81,7 +82,8 @@ async def run_safety_judge(
             "result_json": json.dumps(result.model_dump(mode="json"), ensure_ascii=False),
         },
     )
-    messages = [SystemMessage(content=prompt)]
+    base_messages = [SystemMessage(content=prompt)]
+    messages = base_messages
 
     for attempt in range(attempts):
         started = time.monotonic()
@@ -93,7 +95,7 @@ async def run_safety_judge(
                 output = await model.ainvoke(messages)
             parsed, raw, parsing_error = _structured_response(output)
             if parsing_error is not None:
-                raise ValueError(f"Safety judge output could not be parsed: {parsing_error}")
+                raise ValueError(f"Safety judge output could not be parsed: {parsing_error}") from parsing_error
             verdict = JudgeVerdict.model_validate(parsed)
             return verdict
         except (
@@ -112,6 +114,8 @@ async def run_safety_judge(
             )
             if fail_fast_aws and isinstance(caught, (BotoCoreError, ClientError)):
                 raise
+            if isinstance(caught, ValueError):
+                messages = [*base_messages, repair_message(caught)]
         finally:
             usage = getattr(raw, "usage_metadata", None) or {}
             try:
@@ -155,7 +159,7 @@ def apply_judge_verdict(
         if not values["explanation_md"].startswith(DO_NOT_DRIVE_BANNER):
             values["explanation_md"] = (
                 DO_NOT_DRIVE_BANNER + values["explanation_md"]
-            )
+            )[:MAX_EXPLANATION_LENGTH]
         result = DiagnosisResult.model_validate(values)
         escalated = True
 

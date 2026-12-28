@@ -34,7 +34,7 @@ backend/          FastAPI app (Python 3.12, uv)
     core/         config, security (JWT), db engine, LLMProvider, logging, llm_pricing
   alembic/
   tests/
-prompts/          versioned prompt files (diagnosis_v1.md, image_extract_v1.md, safety_judge_v1.md, topic_check_v1.md, history_summary_v1.md)
+prompts/          versioned prompt files (diagnosis, image_extract, safety_judge, topic_check, history_summary)
 evals/            eval cases (jsonl) + runner; imports from backend/app, never the reverse
 frontend/         React + Vite + TypeScript
 infra/            Terraform (written per stage, applied only at the end — see Terraform rules)
@@ -108,7 +108,9 @@ Money is integer minor units (pence/cents) + a `currency` field. Never floats.
    `llm_calls` row.
 6. **Every LLM call logs to `llm_calls`** in a `finally` block. Logging is
    best-effort: a failed insert must never break the user request.
-7. **Bounded retries only.** Structured-output validation: retry once, then fail.
+7. **Bounded retries only.** Structured-output validation: retry once with the
+   validation errors in the prompt, then fail. Contradictory safety fields are
+   first aligned to the stricter value, never the more lenient one.
 8. **Fail fast on programmer errors** (missing prompt placeholder → raise at
    import). **Fail safe on peripheral failures** (telemetry).
 9. **JWT:** `algorithms=["HS256"]` locked on decode, `exp` set and verified,
@@ -149,7 +151,7 @@ START → topic_check → summarise_history → extract_image (skip if no image)
 
 **Rules:**
 - `topic_check` uses `BEDROCK_TOPIC_MODEL_ID` (falls back to
-  `BEDROCK_JUDGE_MODEL_ID`) and the versioned `topic_check_v1.md` prompt to
+  `BEDROCK_JUDGE_MODEL_ID`) and the versioned `topic_check_v2.md` prompt to
   classify the latest message with recent chat
   context. Off-topic messages return a fixed 422 redirect; checker failure
   returns a retryable 503. Neither invokes downstream nodes nor persists a

@@ -13,6 +13,15 @@ SafetyCategory = Literal[
 ]
 
 
+# Models cannot count characters, so the tool schema advertises a lower limit than
+# the one enforced. A slightly long answer is kept instead of failing the turn.
+MAX_EXPLANATION_LENGTH = 4000
+
+
+def _text(*, target: int, limit: int):
+    return Field(max_length=limit, json_schema_extra={"maxLength": target})
+
+
 class CostRange(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -30,15 +39,15 @@ class CostRange(BaseModel):
 class LikelyCause(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    title: str = Field(max_length=120)
+    title: str = _text(target=120, limit=200)
     likelihood: Literal["high", "medium", "low"]
-    explanation: str = Field(max_length=600)
+    explanation: str = _text(target=600, limit=1200)
 
 
 class DiagnosisResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    summary: str = Field(max_length=300)
+    summary: str = _text(target=300, limit=600)
     likely_causes: list[LikelyCause] = Field(min_length=1, max_length=3)
     confidence: int = Field(ge=0, le=100)
     safety_critical: bool
@@ -51,7 +60,7 @@ class DiagnosisResult(BaseModel):
     ]
     sources: list[str] = Field(default_factory=list)
     missing_info: list[str] = Field(default_factory=list)
-    explanation_md: str = Field(max_length=2000)
+    explanation_md: str = _text(target=2000, limit=MAX_EXPLANATION_LENGTH)
 
     @model_validator(mode="after")
     def validate_safety_and_grounding(self):

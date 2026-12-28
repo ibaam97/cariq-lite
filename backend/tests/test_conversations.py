@@ -709,6 +709,7 @@ async def test_prompt_override_and_collector_follow_the_same_service_path(
             {
                 "steps": 2,
                 "retrieval_calls": 1,
+                "validation_errors": [],
                 "fabricated_citation_count": 0,
                 "context_tokens_before": 0,
                 "context_tokens_after": 0,

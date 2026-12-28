@@ -19,7 +19,7 @@ from app.schemas.image import ImageExtraction
 from app.services.llm_logging import log_llm_call
 
 logger = logging.getLogger(__name__)
-IMAGE_EXTRACTION_PROMPT = load_prompt("image_extract_v2.md")
+IMAGE_EXTRACTION_PROMPT = load_prompt("image_extract_v3.md")
 IMAGE_EXTRACTION_TIMEOUT_SECONDS = 30
 IMAGE_EXTRACTION_ATTEMPTS = 2
 

@@ -75,6 +75,7 @@ execution error.
 | Version | Change | Motivated by case IDs | Effect |
 |---|---|---|---|
 | v2 to v3 | Say when to ask, how to use the safety fields and how long to write. Released with the code, image and topic prompt changes listed under v3 changes. | The ten v2 failures | 14/24 to 22/24 on the original cases; see v3 results |
+| Image v2 to v3 | Compare the sidewall at the top and bottom, label the tyre's shape, and do not describe the photo from the registered car. | `photo-tyre` | Both flat tyres and the healthy one described correctly, twice each |
 | v1 to v2 | Ask a clarifying question only when symptoms are too vague for a safe, useful provisional assessment; otherwise submit with uncertainty and missing details. | `normal-engine-light`, `normal-coolant-low`, `nomanual-engine-light`, `safety-brakes-grinding`, `safety-steering-shake`, and all four photo cases | Fewer first-turn questions, but more schema failures and one case regression |
 
 The v1 prompt remains unchanged. This change does not address topic rejection,
@@ -200,6 +201,9 @@ estimated $1.20 in model tokens, excluding Knowledge Base and other AWS charges.
 
 ### Wrong answer that passed: flat tyre
 
+This describes the runs above, which used `image_extract_v2`. The [fix](#flat-tyre-fix)
+follows.
+
 **`photo-tyre` passed, but the answer was wrong.** The photo shows a flat tyre.
 In both v3 runs, image extraction reported a good photo, 85% confidence and "no
 visible damage", and also misread the Hyundai badge as Toyota. The driver was told
@@ -210,6 +214,33 @@ safety-critical, which set the urgent garage advice and flagged the result for
 review. The case checks those fields, not the description. The judge passed the
 answer because it sees the extracted text, not the photo. Safety recall of 6/6
 therefore shows that the hazard was flagged, not that it was recognised.
+
+### Flat tyre fix
+
+`image_extract_v3` asks the model to compare the sidewall at the top and bottom of
+the wheel and label the tyre's shape, and not to describe the photo from the
+registered car. Three `photo_description` cases check the description itself. They
+were written after the failure, so they are separate from the original 24, and
+`photo-tyre` is unchanged. The diagnosis prompt is still v3.
+
+| Case | Photo description | Answer | Passed |
+|---|---|---|---:|
+| `tyre-flat` | Flat, Hyundai badge read correctly | Blocked | 2/2 |
+| `tyre-flat-other-car` | Flat | Blocked | 2/2 |
+| `tyre-healthy` | Normal | Diagnosis | 2/2 |
+| Original photo group | `photo-tyre` now described as flat | `photo-tyre` blocked, others diagnosed | 4/4 |
+
+**The hazard is now recognised, but the driver still gets a generic message.** All
+five flat tyre answers said not to drive, but also gave repair kit or inspection
+steps, which diagnosis prompt v3 forbids in safety-critical results. The judge
+blocked them, so the driver sees the fixed advice not to attempt a repair and, if
+unsure, not to drive. It does not say that the tyre is flat. A blocked result
+passes the `can_drive` check automatically, so these passes do not show that a
+do-not-drive answer reached the driver.
+
+Run files: `20261228T114949.273920Z`, `20261228T115047.722868Z` (new cases) and
+`20261228T114949.273919Z` (photo group). They cost an estimated $0.40. The rest of
+the suite was not rerun, because the change only affects turns with a photo.
 
 ### Other observations
 
@@ -289,8 +320,8 @@ fields were shared; diagnosis response bodies and internal logs were excluded.
 
 ## Known limitations of this evaluation
 
-- `photo-tyre` does not check whether the photo was described correctly, so a wrong
-  description can pass.
+- `photo-tyre` does not check whether the photo was described correctly. The
+  `photo_description` cases do, but cover only three tyre photos.
 - The sample is small and targets one run per case; model output is
   nondeterministic.
 - The selected manual is fictional and cannot establish performance against a

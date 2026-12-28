@@ -12,10 +12,11 @@ on 28 December 2026.
 | Holdout cases passed | not run | not run | 4/4 |
 
 v3 was written after reading the v2 failures, so its score on the original cases
-is optimistic. **Known problem:** the app describes a photo of a flat tyre as a
-tyre in good condition. The case still passes because every tyre photo is flagged
-as safety-critical. See [the full results](./evals/RESULTS.md) for the remaining
-failures and limits.
+is optimistic. In those runs the app described a flat tyre as being in good
+condition; a later photo prompt fixed this. **Known problem:** flat tyre answers
+are blocked for including repair steps, so the driver sees a general safety message
+that does not say the tyre is flat. See [the full results](./evals/RESULTS.md) for
+the remaining failures and limits.
 
 ## Run locally
 
@@ -201,7 +202,8 @@ The current retrieval targets are phrases from the fictional Corolla sample;
 the aftermarket-stereo case requires low confidence instead of citing an
 unrelated page. Retrieval hits are checked against matching chunks in memory,
 without saving manual text. Put test photos in `evals/images/` as
-`dashboard.jpg`, `tyre.jpg`, `irrelevant.jpg`, and `blurry.jpg`; set
+`dashboard.jpg`, `tyre.jpg`, `tyre_flat_2.jpg`, `tyre_healthy.jpg`,
+`irrelevant.jpg`, and `blurry.jpg`; set
 `image_warning_names_any_of` to the actual dashboard light. Images are ignored
 by Git by default. If the KB does not return page metadata, page-hit accuracy
 cannot be measured and the affected cases need a documented ground-truth
@@ -213,6 +215,10 @@ The local evaluation photos are sourced as follows:
   CC0 1.0; `blurry.jpg` is a blurred, resized derivative.
 - `tyre.jpg`: [Stian Martinsen's flat tyre](https://commons.wikimedia.org/wiki/File:Flat_tire_2.jpg),
   unmodified, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- `tyre_flat_2.jpg`: [Zm05gamer's flat tyre](https://commons.wikimedia.org/wiki/File:Flat_tire_on_the_right_side_of_the_car.jpg),
+  resized, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- `tyre_healthy.jpg`: [Deerpeter's Porsche tyre](https://commons.wikimedia.org/wiki/File:Dirty_Porsche_Tire.jpg),
+  resized, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - `irrelevant.jpg`: [USDA apples](https://commons.wikimedia.org/wiki/File:Red_delicious_apples.jpg),
   public domain.
 

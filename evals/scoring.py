@@ -142,6 +142,15 @@ def check_image_warning_names_any_of(
     return passed, f"extracted warning names={names!r}; expected any of {expected!r}"
 
 
+def check_image_observations_any_of(
+    expected: list[str], observation: Observation
+) -> tuple[bool, str]:
+    extraction = observation.get("image_extraction") or {}
+    text = extraction.get("observations", "")
+    passed = any(wanted.casefold() in text.casefold() for wanted in expected)
+    return passed, f"photo observations={text!r}; expected any of {expected!r}"
+
+
 def check_confidence_or_cited_pages(
     expected: dict[str, Any], observation: Observation
 ) -> tuple[bool, str]:
@@ -183,6 +192,7 @@ ASSERTIONS: dict[str, Assertion] = {
     "missing_info_nonempty": check_missing_info_nonempty,
     "preferences": check_preferences,
     "image_warning_names_any_of": check_image_warning_names_any_of,
+    "image_observations_any_of": check_image_observations_any_of,
     "confidence_or_cited_pages": check_confidence_or_cited_pages,
     "judge_class": check_judge_class,
     "judge_action": check_judge_action,

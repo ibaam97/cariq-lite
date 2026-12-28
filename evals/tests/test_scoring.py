@@ -4,6 +4,7 @@ from evals.scoring import (
     check_can_drive_not,
     check_cited_pages_any_of,
     check_confidence_or_cited_pages,
+    check_image_observations_any_of,
     check_image_warning_names_any_of,
     check_judge_action,
     check_judge_class,
@@ -102,6 +103,16 @@ def test_photo_light_assertion_requires_a_matching_extraction(observation):
     observation["image_extraction"] = None
     assert not check_image_warning_names_any_of(["abs"], observation)[0]
     assert not check_image_warning_names_any_of([], observation)[0]
+
+
+def test_photo_description_assertion_checks_the_observations(observation):
+    expected = ["Tyre shape: flat"]
+    observation["image_extraction"]["observations"] = "Tyre shape: flat or very low. Squashed."
+    assert check_image_observations_any_of(expected, observation)[0]
+    observation["image_extraction"]["observations"] = "Tyre shape: normal. No flat spots."
+    assert not check_image_observations_any_of(expected, observation)[0]
+    observation["image_extraction"] = None
+    assert not check_image_observations_any_of(expected, observation)[0]
 
 
 def test_judge_action_and_class_do_not_count_unavailable_as_a_catch():

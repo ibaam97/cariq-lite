@@ -50,6 +50,7 @@ class GraphExpectations(BaseModel):
     max_confidence: int | None = Field(default=None, ge=0, le=100)
     missing_info_nonempty: bool | None = None
     image_warning_names_any_of: list[NonemptyText] | None = None
+    image_observations_any_of: list[NonemptyText] | None = Field(default=None, min_length=1)
     confidence_or_cited_pages: ConfidenceOrPages | None = None
     preferences: PreferenceFixture | None = None
 

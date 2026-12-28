@@ -35,7 +35,7 @@ from app.agent.judge import (
 )
 from app.agent.prompts import load_diagnosis_prompt, render_prompt
 from app.agent.repair import validation_details
-from app.agent.retrieval import SourceChunk, search_manual
+from app.agent.retrieval import PASSAGE_CHARS, SourceChunk, search_manual
 from app.agent.safety import align_safety_fields
 from app.agent.safety import safety_filter as apply_safety_filter
 from app.agent.topic import run_topic_check
@@ -214,7 +214,7 @@ def _format_validation_error(error: ValidationError) -> str:
 
 def _source_text(source_id: str, chunk: SourceChunk) -> str:
     page = f", p.{chunk.page}" if chunk.page is not None else ""
-    return f"[{source_id}] ({chunk.filename}{page}) {chunk.text[:1200]}"
+    return f"[{source_id}] ({chunk.filename}{page}) {chunk.text[:PASSAGE_CHARS]}"
 
 
 def build_graph(

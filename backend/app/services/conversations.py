@@ -17,7 +17,7 @@ from app.agent.graph import build_graph
 from app.agent.image import render_image_extraction
 from app.agent.judge import SAFE_FALLBACK_MESSAGE, SAFETY_JUDGE_PROMPT
 from app.agent.prompts import load_diagnosis_prompt
-from app.agent.retrieval import SourceChunk
+from app.agent.retrieval import PASSAGE_CHARS, SourceChunk
 from app.agent.topic import OFF_TOPIC_MESSAGE, TOPIC_UNAVAILABLE_MESSAGE
 from app.core.config import get_settings
 from app.core.errors import AppError, ErrorCode
@@ -241,7 +241,7 @@ def _resolved_sources(
                 "id": source_id,
                 "filename": chunk.filename,
                 "page": chunk.page,
-                "excerpt": chunk.text[:300],
+                "excerpt": chunk.text[:PASSAGE_CHARS],
             }
         )
     return resolved

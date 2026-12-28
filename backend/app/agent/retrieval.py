@@ -31,6 +31,8 @@ RETRIEVE_RESULTS = 10
 KEEP_WITHOUT_RERANK = 5
 RERANK_KEEP = 4
 RERANK_TIMEOUT_SECONDS = 10
+# The model reads this much of each passage, and users see the same text as the source.
+PASSAGE_CHARS = 1200
 
 
 @dataclass(frozen=True)
@@ -51,12 +53,12 @@ async def _ready_documents(
         return await list_ready_documents(db, user_id, car_id)
 
 
-def _metadata_value(metadata: dict[str, Any], key: str) -> Any:
-    if key in metadata:
-        return metadata[key]
-    normalized_key = key.lower()
-    for candidate, value in metadata.items():
-        if candidate.lower() == normalized_key:
+def _metadata_value(metadata: dict[str, Any], *keys: str) -> Any:
+    """Return the first key present; Bedrock's names differ between KB search types."""
+    by_lowercase = {name.lower(): value for name, value in metadata.items()}
+    for key in keys:
+        value = metadata.get(key, by_lowercase.get(key.lower()))
+        if value is not None:
             return value
     return None
 
@@ -71,18 +73,25 @@ def _page_number(value: Any) -> int | None:
     return page if page > 0 else None
 
 
-def _make_chunk(result: dict[str, Any], filename_by_uri: dict[str, Any]) -> SourceChunk:
+def _make_chunk(
+    result: dict[str, Any],
+    document_by_uri: dict[str, Any],
+    document_by_id: dict[str, Any],
+) -> SourceChunk:
     metadata = result.get("metadata") or {}
     location = result.get("location") or {}
     s3_location = location.get("s3Location") or {}
-    uri = _metadata_value(metadata, "x-amz-bedrock-kb-source-uri") or s3_location.get(
-        "uri", ""
-    )
-    document = filename_by_uri.get(uri)
+    uri = _metadata_value(
+        metadata, "x-amz-bedrock-kb-source-uri", "_source_uri"
+    ) or s3_location.get("uri", "")
+    # Uploads carry our own document_id; the URI may be s3:// or https://.
+    document = document_by_id.get(
+        str(_metadata_value(metadata, "document_id"))
+    ) or document_by_uri.get(uri)
     document_id = str(document.id) if document is not None else ""
     filename = document.filename if document is not None else "Unknown manual"
     text = (result.get("content") or {}).get("text") or ""
-    chunk_id = _metadata_value(metadata, "x-amz-bedrock-kb-chunk-id")
+    chunk_id = _metadata_value(metadata, "x-amz-bedrock-kb-chunk-id", "_chunk_id")
     if not chunk_id:
         digest = hashlib.sha256(f"{uri}\0{text}".encode("utf-8")).hexdigest()
         chunk_id = digest
@@ -91,7 +100,11 @@ def _make_chunk(result: dict[str, Any], filename_by_uri: dict[str, Any]) -> Sour
         document_id=document_id,
         filename=filename,
         page=_page_number(
-            _metadata_value(metadata, "x-amz-bedrock-kb-document-page-number")
+            _metadata_value(
+                metadata,
+                "x-amz-bedrock-kb-document-page-number",
+                "_excerpt_page_number",
+            )
         ),
         text=text,
         score=float(result.get("score") or 0),
@@ -115,9 +128,10 @@ async def search_manual(
     knowledge_base_id = settings.kb_id
     if not bucket or not knowledge_base_id:
         raise RuntimeError("Knowledge Base retrieval is not configured")
-    filename_by_uri = {
+    document_by_uri = {
         f"s3://{bucket}/{document.s3_key}": document for document in ready_documents
     }
+    document_by_id = {str(document.id): document for document in ready_documents}
     client = (
         aws_session.client(
             "bedrock-agent-runtime",
@@ -138,7 +152,7 @@ async def search_manual(
         },
     )
     chunks = [
-        _make_chunk(result, filename_by_uri)
+        _make_chunk(result, document_by_uri, document_by_id)
         for result in response.get("retrievalResults", [])
         if float(result.get("score") or 0) >= min_score
     ]

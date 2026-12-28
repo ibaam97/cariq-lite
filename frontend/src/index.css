@@ -440,7 +440,7 @@ p { line-height: 1.58; }
 .source-list strong { overflow-wrap: anywhere; }
 .source-page { color: var(--ink-soft); font-weight: 650; font-variant-numeric: tabular-nums; }
 .source-list details { grid-column: 1 / -1; }
-.source-list details p { max-width: 68ch; margin: 8px 0 2px; color: var(--ink-soft); }
+.source-list details p { max-width: 68ch; white-space: pre-line; margin: 8px 0 2px; color: var(--ink-soft); }
 .source-list summary { color: var(--brand); cursor: pointer; font-weight: 650; }
 .blocked-card { padding: 24px 28px; border-top: 6px solid var(--danger); border-radius: 14px; background: #fff; }
 .blocked-card > .inline-actions { justify-content: space-between; }

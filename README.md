@@ -287,7 +287,7 @@ Replace the model IDs and rates with the prices for your region and date.
 Reported money is rounded to integer minor units; short calls may round to zero.
 No live costs or prompt-quality claims should be inferred from offline tests.
 
-`DIAGNOSIS_PROMPT_VERSION` defaults to `v1`; each conversation pins the
+`DIAGNOSIS_PROMPT_VERSION` defaults to `v3`; each conversation pins the
 selected template's version and SHA-256. A changed template is rejected on
 later turns rather than silently changing the conversation's prompt.
 

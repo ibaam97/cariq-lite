@@ -200,7 +200,7 @@ resource "aws_ecs_task_definition" "api" {
         { name = "BEDROCK_IMAGE_MODEL_ID", value = var.image_model_id },
         { name = "BEDROCK_TOPIC_MODEL_ID", value = var.topic_model_id },
         { name = "RETRIEVAL_MIN_SCORE", value = "0.4" },
-        { name = "DIAGNOSIS_PROMPT_VERSION", value = "v1" },
+        { name = "DIAGNOSIS_PROMPT_VERSION", value = "v3" },
         { name = "RERANK_ENABLED", value = tostring(var.rerank_enabled) },
         { name = "RERANK_MODEL_ID", value = var.rerank_model_id },
         { name = "RERANK_REGION", value = local.rerank_region },

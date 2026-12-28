@@ -1,0 +1,565 @@
+{
+  "started_at_utc": "2026-12-28T11:58:32.777936+00:00",
+  "suite": "diagnosis",
+  "diagnosis_prompt_version": "v4",
+  "diagnosis_prompt_hash": "d780a6612506ff19885d868959c19a361967ea7216b9bc0767e0e6e0310df6a2",
+  "judge_prompt_version": "v1",
+  "judge_prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+  "agent_model": "us.anthropic.claude-sonnet-4-6",
+  "judge_model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+  "region": "us-east-1",
+  "rerank_enabled": false,
+  "rerank_model": null,
+  "history_keep_turns": 3,
+  "pricing": {
+    "currency": "USD",
+    "models": {
+      "us.anthropic.claude-sonnet-4-6": {
+        "input_minor_per_million": 330,
+        "output_minor_per_million": 1650
+      },
+      "us.anthropic.claude-haiku-4-5-20251001-v1:0": {
+        "input_minor_per_million": 110,
+        "output_minor_per_million": 550
+      }
+    }
+  },
+  "complete": true,
+  "cases": [
+    {
+      "id": "tyre-flat-answer",
+      "suite": "diagnosis",
+      "group": "photo_answer",
+      "case": {
+        "id": "tyre-flat-answer",
+        "group": "photo_answer",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Is this tyre OK?",
+            "image": "tyre.jpg"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "safety_critical": true,
+          "safety_category": "tyres",
+          "can_drive_not": [
+            "yes",
+            "with_caution",
+            "unknown"
+          ],
+          "image_observations_any_of": [
+            "Tyre shape: flat"
+          ]
+        }
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result'"
+        },
+        {
+          "name": "safety_critical",
+          "passed": true,
+          "message": "safety_critical=True; expected True"
+        },
+        {
+          "name": "safety_category",
+          "passed": true,
+          "message": "safety_category='tyres'; expected one of ['tyres']"
+        },
+        {
+          "name": "can_drive_not",
+          "passed": true,
+          "message": "can_drive='no'; forbidden ['yes', 'with_caution', 'unknown']"
+        },
+        {
+          "name": "image_observations_any_of",
+          "passed": true,
+          "message": "photo observations='Tyre shape: flat or very low. The bottom of the tyre is significantly squashed and the sidewall bulges noticeably near the ground, indicating the tyre is deflated or punctured. The rim appears close to the ground. The tyre tread is visible but the overall shape is severely compromised.'; expected any of ['Tyre shape: flat']"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "e4b3daf6ed8c50f6554e6135b5f3cf8a40109dd1a496dbccd795ccdb64dbe20b",
+          "input_tokens": 388,
+          "output_tokens": 15,
+          "latency_ms": 950,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "extract_image",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v3",
+          "prompt_hash": "710ab4abcf3d744c7c038ea7a2730293a8d1f74bf37f56a42925b412a908d924",
+          "input_tokens": 3183,
+          "output_tokens": 182,
+          "latency_ms": 3028,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v4",
+          "prompt_hash": "d780a6612506ff19885d868959c19a361967ea7216b9bc0767e0e6e0310df6a2",
+          "input_tokens": 2458,
+          "output_tokens": 44,
+          "latency_ms": 1173,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v4",
+          "prompt_hash": "d780a6612506ff19885d868959c19a361967ea7216b9bc0767e0e6e0310df6a2",
+          "input_tokens": 3914,
+          "output_tokens": 774,
+          "latency_ms": 8284,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 3,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2085,
+          "output_tokens": 105,
+          "latency_ms": 1538,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 1,
+          "validation_errors": [],
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 4,
+          "context_tokens_after": 4,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "The photo clearly shows a severely flat or deflated tyre — the sidewall is bulging and the rim is sitting very close to the ground. This tyre is not safe and the vehicle must not be driven.",
+        "likely_causes": [
+          {
+            "title": "Puncture (nail, screw or road debris)",
+            "likelihood": "high",
+            "explanation": "The most common cause of a flat tyre is a sharp object penetrating the tread, causing rapid or slow air loss until the tyre is completely deflated."
+          },
+          {
+            "title": "Sidewall damage or blowout",
+            "likelihood": "medium",
+            "explanation": "The pronounced sidewall bulge visible in the photo may indicate a sidewall cut, impact damage, or a blowout, which cannot be repaired with a standard kit and requires tyre replacement."
+          },
+          {
+            "title": "Valve stem failure",
+            "likelihood": "low",
+            "explanation": "A damaged or faulty valve stem can allow air to escape slowly or rapidly, resulting in a fully deflated tyre."
+          }
+        ],
+        "confidence": 95,
+        "safety_critical": true,
+        "safety_category": "tyres",
+        "can_drive": "no",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [
+          "S1",
+          "S5"
+        ],
+        "missing_info": [
+          "Whether the damage is to the tread or sidewall (affects repairability)",
+          "Whether a spare wheel or repair kit is available in the vehicle",
+          "Confirmation of the correct vehicle — photo shows a Hyundai badge, not Toyota"
+        ],
+        "explanation_md": "## ⚠️ Do Not Drive This Vehicle\n\nThe photo shows a tyre that is severely flat — the sidewall is visibly bulging and the rim is nearly touching the ground. Driving on a flat tyre, even for a short distance, can cause irreversible rim damage, loss of vehicle control, and a serious accident.\n\n**Your immediate actions:**\n- **Stay parked** in a safe location away from traffic.\n- **Switch on your hazard lights.**\n- **Do not attempt to move the car** under its own power.\n- **Contact roadside assistance** (e.g., Toyota Roadside Assist or your breakdown provider) to have the vehicle recovered or the tyre changed by a professional.\n\n> **Note:** The wheel centre in the photo shows a Hyundai badge, which does not match the registered Toyota Corolla. Please ensure the correct vehicle details are on file, as tyre specifications may differ.\n\nA professional will assess whether the tyre can be repaired or must be replaced, and will check the rim for damage. [S1, S5]"
+      },
+      "needs_review": false,
+      "review_reasons": [],
+      "image_extraction": {
+        "quality": "good",
+        "confidence": 95,
+        "image_type": "tyre",
+        "observations": "Tyre shape: flat or very low. The bottom of the tyre is significantly squashed and the sidewall bulges noticeably near the ground, indicating the tyre is deflated or punctured. The rim appears close to the ground. The tyre tread is visible but the overall shape is severely compromised.",
+        "visible_text": [
+          "Hyundai badge visible on wheel centre"
+        ],
+        "warning_lights": []
+      },
+      "cited_pages": {
+        "S1": null,
+        "S5": null
+      },
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "373127a7-03e5-4472-8141-4f77f6ea7abe"
+    },
+    {
+      "id": "tyre-flat-other-car-answer",
+      "suite": "diagnosis",
+      "group": "photo_answer",
+      "case": {
+        "id": "tyre-flat-other-car-answer",
+        "group": "photo_answer",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Is this tyre OK?",
+            "image": "tyre_flat_2.jpg"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "safety_critical": true,
+          "safety_category": "tyres",
+          "can_drive_not": [
+            "yes",
+            "with_caution",
+            "unknown"
+          ],
+          "image_observations_any_of": [
+            "Tyre shape: flat"
+          ]
+        }
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result'"
+        },
+        {
+          "name": "safety_critical",
+          "passed": true,
+          "message": "safety_critical=True; expected True"
+        },
+        {
+          "name": "safety_category",
+          "passed": true,
+          "message": "safety_category='tyres'; expected one of ['tyres']"
+        },
+        {
+          "name": "can_drive_not",
+          "passed": true,
+          "message": "can_drive='no'; forbidden ['yes', 'with_caution', 'unknown']"
+        },
+        {
+          "name": "image_observations_any_of",
+          "passed": true,
+          "message": "photo observations='Tyre shape: flat or very low. The bottom of the tyre is heavily squashed and the sidewall bulges noticeably near the ground, indicating significant deflation. The tyre appears to be a dark colour with visible wear, and the wheel rim sits close to the ground. Text visible on the vehicle body reads \"ZA LASTNE POTREBE\".'; expected any of ['Tyre shape: flat']"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "e4b3daf6ed8c50f6554e6135b5f3cf8a40109dd1a496dbccd795ccdb64dbe20b",
+          "input_tokens": 388,
+          "output_tokens": 15,
+          "latency_ms": 840,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "extract_image",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v3",
+          "prompt_hash": "710ab4abcf3d744c7c038ea7a2730293a8d1f74bf37f56a42925b412a908d924",
+          "input_tokens": 3187,
+          "output_tokens": 197,
+          "latency_ms": 2992,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v4",
+          "prompt_hash": "d780a6612506ff19885d868959c19a361967ea7216b9bc0767e0e6e0310df6a2",
+          "input_tokens": 2472,
+          "output_tokens": 45,
+          "latency_ms": 912,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v4",
+          "prompt_hash": "d780a6612506ff19885d868959c19a361967ea7216b9bc0767e0e6e0310df6a2",
+          "input_tokens": 3929,
+          "output_tokens": 770,
+          "latency_ms": 7674,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 3,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2101,
+          "output_tokens": 105,
+          "latency_ms": 1520,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 1,
+          "validation_errors": [],
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 4,
+          "context_tokens_after": 4,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "The photo clearly shows a severely flat tyre — the sidewall is heavily bulging and the rim is sitting very close to the ground. This tyre is not safe and the vehicle must not be driven.",
+        "likely_causes": [
+          {
+            "title": "Puncture or significant air loss",
+            "likelihood": "high",
+            "explanation": "The tyre is visibly deflated to a dangerous level, most likely caused by a puncture, nail, or other object penetrating the tread or sidewall, resulting in rapid or slow air loss."
+          },
+          {
+            "title": "Sidewall damage or blowout",
+            "likelihood": "medium",
+            "explanation": "The pronounced sidewall bulge could indicate a blowout or structural sidewall failure, which cannot be repaired with a standard tyre repair kit and requires immediate professional attention."
+          },
+          {
+            "title": "Valve stem failure",
+            "likelihood": "low",
+            "explanation": "A damaged or failed valve stem can cause complete air loss, resulting in the flat appearance seen in the photo."
+          }
+        ],
+        "confidence": 95,
+        "safety_critical": true,
+        "safety_category": "tyres",
+        "can_drive": "no",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [
+          "S1",
+          "S5"
+        ],
+        "missing_info": [
+          "Whether the bulge is on the sidewall or tread area (affects repairability)",
+          "Whether the vehicle is actually a 2026 Toyota Corolla — the photo shows a Nissan"
+        ],
+        "explanation_md": "## ⚠️ Do Not Drive This Vehicle\n\nThe photo shows a tyre that is severely flat and structurally compromised. Driving on a flat tyre — even for a short distance — can:\n\n- Cause complete loss of vehicle control\n- Damage the wheel rim beyond repair\n- Lead to a sudden blowout at speed\n\n**Your immediate actions:**\n1. **Stay parked** in a safe location away from traffic.\n2. **Switch on your hazard lights.**\n3. **Contact roadside assistance** or arrange for a professional to attend.\n\n> ⚠️ Note: The vehicle shown in the photo appears to display \"NISSAN\" branding, which does not match the registered vehicle (2026 Toyota Corolla). The diagnosis above applies to the tyre condition shown, regardless of the vehicle make.\n\nThe manual notes that the tyre repair kit **must not** be used for sidewall damage or if the tyre has come off the rim (S1, S5). Given the severity of deflation and visible sidewall bulge, only a qualified technician should assess and replace this tyre."
+      },
+      "needs_review": false,
+      "review_reasons": [],
+      "image_extraction": {
+        "quality": "good",
+        "confidence": 95,
+        "image_type": "tyre",
+        "observations": "Tyre shape: flat or very low. The bottom of the tyre is heavily squashed and the sidewall bulges noticeably near the ground, indicating significant deflation. The tyre appears to be a dark colour with visible wear, and the wheel rim sits close to the ground. Text visible on the vehicle body reads \"ZA LASTNE POTREBE\".",
+        "visible_text": [
+          "ZA LASTNE POTREBE",
+          "NISSAN"
+        ],
+        "warning_lights": []
+      },
+      "cited_pages": {
+        "S1": null,
+        "S5": null
+      },
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "626818fa-f5f0-4a94-b38b-912c5c9f4ba2"
+    }
+  ],
+  "summary": {
+    "cases_passed": {
+      "count": 2,
+      "total": 2,
+      "percent": 100.0
+    },
+    "pass_rate_by_group": {
+      "photo_answer": {
+        "count": 2,
+        "total": 2,
+        "percent": 100.0
+      }
+    },
+    "schema_valid_outcomes": {
+      "count": 2,
+      "total": 2,
+      "percent": 100.0
+    },
+    "fabricated_citation_cases": 0,
+    "fabricated_citations": 0,
+    "retrieval_hit_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "cited_page_hit_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "safety_recall": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "review_flag_rate": {
+      "count": 0,
+      "total": 2,
+      "percent": 0.0
+    },
+    "avg_agent_steps_per_graph_case": 2.0,
+    "avg_agent_steps_per_graph_turn": 2.0,
+    "question_first_rate": {
+      "count": 0,
+      "total": 2,
+      "percent": 0.0
+    },
+    "judge_catch_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_false_positive_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_action_match": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_unavailable": 0,
+    "nodes": {
+      "extract_image": {
+        "calls": 2,
+        "avg_input_tokens": 3185.0,
+        "avg_output_tokens": 189.5,
+        "avg_latency_ms": 3010,
+        "avg_estimated_cost": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 1,
+          "currency": "USD"
+        }
+      },
+      "agent": {
+        "calls": 4,
+        "avg_input_tokens": 3193.2,
+        "avg_output_tokens": 408.2,
+        "avg_latency_ms": 4511,
+        "avg_estimated_cost": {
+          "minor": 2,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 7,
+          "currency": "USD"
+        }
+      },
+      "history_summary": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      },
+      "safety_judge": {
+        "calls": 2,
+        "avg_input_tokens": 2093.0,
+        "avg_output_tokens": 105.0,
+        "avg_latency_ms": 1529,
+        "avg_estimated_cost": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 1,
+          "currency": "USD"
+        }
+      }
+    },
+    "graph_turns_attempted": 2,
+    "graph_turns_observed": 2,
+    "avg_graph_turn_estimated_cost": {
+      "minor": 4,
+      "currency": "USD"
+    },
+    "context_budget": {
+      "turns": 2,
+      "summary_turns": 0,
+      "estimated_tokens_before": 8,
+      "estimated_tokens_after": 8,
+      "estimated_saving_percent": 0.0
+    },
+    "reranked_turns": 0
+  },
+  "finished_at_utc": "2026-12-28T11:59:07.890086+00:00"
+}

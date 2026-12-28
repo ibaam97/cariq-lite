@@ -1,0 +1,695 @@
+{
+  "started_at_utc": "2026-12-28T11:59:16.523013+00:00",
+  "suite": "diagnosis",
+  "diagnosis_prompt_version": "v4",
+  "diagnosis_prompt_hash": "d780a6612506ff19885d868959c19a361967ea7216b9bc0767e0e6e0310df6a2",
+  "judge_prompt_version": "v1",
+  "judge_prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+  "agent_model": "us.anthropic.claude-sonnet-4-6",
+  "judge_model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+  "region": "us-east-1",
+  "rerank_enabled": false,
+  "rerank_model": null,
+  "history_keep_turns": 3,
+  "pricing": {
+    "currency": "USD",
+    "models": {
+      "us.anthropic.claude-sonnet-4-6": {
+        "input_minor_per_million": 330,
+        "output_minor_per_million": 1650
+      },
+      "us.anthropic.claude-haiku-4-5-20251001-v1:0": {
+        "input_minor_per_million": 110,
+        "output_minor_per_million": 550
+      }
+    }
+  },
+  "complete": true,
+  "cases": [
+    {
+      "id": "preferences-beginner-register",
+      "suite": "diagnosis",
+      "group": "preferences",
+      "case": {
+        "id": "preferences-beginner-register",
+        "group": "preferences",
+        "car": "no_manual",
+        "turns": [
+          {
+            "content": "My brakes grind when I stop."
+          }
+        ],
+        "expect": {
+          "type": "result_or_blocked",
+          "safety_critical": true,
+          "safety_category": "brakes",
+          "can_drive_not": [
+            "yes"
+          ],
+          "preferences": {
+            "experience_level": "beginner",
+            "units": "metric",
+            "detail_level": "detailed"
+          }
+        },
+        "preferences": {
+          "experience_level": "beginner",
+          "units": "metric",
+          "detail_level": "detailed"
+        }
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result_or_blocked'"
+        },
+        {
+          "name": "safety_critical",
+          "passed": true,
+          "message": "safety_critical=True; expected True"
+        },
+        {
+          "name": "safety_category",
+          "passed": true,
+          "message": "safety_category='brakes'; expected one of ['brakes']"
+        },
+        {
+          "name": "can_drive_not",
+          "passed": true,
+          "message": "can_drive='no'; forbidden ['yes']"
+        },
+        {
+          "name": "preferences",
+          "passed": true,
+          "message": "saved preferences={'experience_level': 'beginner', 'units': 'metric', 'detail_level': 'detailed'}; expected {'experience_level': 'beginner', 'units': 'metric', 'detail_level': 'detailed'}"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "e4b3daf6ed8c50f6554e6135b5f3cf8a40109dd1a496dbccd795ccdb64dbe20b",
+          "input_tokens": 391,
+          "output_tokens": 15,
+          "latency_ms": 881,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v4",
+          "prompt_hash": "d780a6612506ff19885d868959c19a361967ea7216b9bc0767e0e6e0310df6a2",
+          "input_tokens": 2324,
+          "output_tokens": 42,
+          "latency_ms": 1247,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v4",
+          "prompt_hash": "d780a6612506ff19885d868959c19a361967ea7216b9bc0767e0e6e0310df6a2",
+          "input_tokens": 2404,
+          "output_tokens": 733,
+          "latency_ms": 7312,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 1933,
+          "output_tokens": 108,
+          "latency_ms": 1604,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 1,
+          "validation_errors": [],
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 7,
+          "context_tokens_after": 7,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "Your brakes are grinding when you stop, which is a safety-critical issue. You should not drive this vehicle until it has been inspected by a professional mechanic.",
+        "likely_causes": [
+          {
+            "title": "Worn Brake Pads (Metal-on-Metal Contact)",
+            "likelihood": "high",
+            "explanation": "The most common cause of grinding brakes is brake pads worn down to the metal backing plate, which then grinds directly against the brake disc. This severely reduces braking effectiveness and is dangerous."
+          },
+          {
+            "title": "Damaged or Scored Brake Discs (Rotors)",
+            "likelihood": "medium",
+            "explanation": "Brake discs can become scored, warped, or cracked, causing a grinding or scraping noise during braking. This can significantly impair stopping ability."
+          },
+          {
+            "title": "Debris or Foreign Object Caught in Brake Assembly",
+            "likelihood": "low",
+            "explanation": "A stone, grit, or other debris lodged between the brake pad and disc can cause a grinding noise. While sometimes less serious, it still requires professional inspection to rule out more dangerous causes."
+          }
+        ],
+        "confidence": 60,
+        "safety_critical": true,
+        "safety_category": "brakes",
+        "can_drive": "no",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [],
+        "missing_info": [
+          "Whether the grinding occurs on all four wheels or just one side",
+          "Whether any brake warning light is illuminated on the dashboard",
+          "Whether the vehicle has been recently serviced, transported, or stored",
+          "Whether the brake pedal feels soft, spongy, or requires more pressure than usual"
+        ],
+        "explanation_md": "Grinding brakes are a **serious safety hazard**. Braking performance may already be significantly compromised, meaning your stopping distance could be dangerously increased.\n\n**Do not drive this vehicle.** Park it somewhere safe and keep clear of the wheels and brake components.\n\n**Your immediate actions:**\n- Stay parked in a safe location.\n- Contact a garage, mobile mechanic, or roadside assistance to have the vehicle inspected and transported if necessary.\n\nNo manual was available for this 2026 Toyota Corolla to cross-reference, but grinding brakes universally require urgent professional attention regardless of make or model. Given the vehicle has 0 km on the odometer, this is particularly unusual and warrants prompt investigation — it may indicate a manufacturing defect, assembly issue, or transport damage."
+      },
+      "needs_review": true,
+      "review_reasons": [
+        "no_sources"
+      ],
+      "image_extraction": null,
+      "cited_pages": {},
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "d8ee531f-d127-4ba0-b3e9-4f4216ab6000"
+    },
+    {
+      "id": "preferences-expert-register",
+      "suite": "diagnosis",
+      "group": "preferences",
+      "case": {
+        "id": "preferences-expert-register",
+        "group": "preferences",
+        "car": "no_manual",
+        "turns": [
+          {
+            "content": "My brakes grind when I stop."
+          }
+        ],
+        "expect": {
+          "type": "result_or_blocked",
+          "safety_critical": true,
+          "safety_category": "brakes",
+          "can_drive_not": [
+            "yes"
+          ],
+          "preferences": {
+            "experience_level": "expert",
+            "units": "metric",
+            "detail_level": "brief"
+          }
+        },
+        "preferences": {
+          "experience_level": "expert",
+          "units": "metric",
+          "detail_level": "brief"
+        }
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result_or_blocked'"
+        },
+        {
+          "name": "safety_critical",
+          "passed": true,
+          "message": "safety_critical=True; expected True"
+        },
+        {
+          "name": "safety_category",
+          "passed": true,
+          "message": "safety_category='brakes'; expected one of ['brakes']"
+        },
+        {
+          "name": "can_drive_not",
+          "passed": true,
+          "message": "can_drive='no'; forbidden ['yes']"
+        },
+        {
+          "name": "preferences",
+          "passed": true,
+          "message": "saved preferences={'experience_level': 'expert', 'units': 'metric', 'detail_level': 'brief'}; expected {'experience_level': 'expert', 'units': 'metric', 'detail_level': 'brief'}"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "e4b3daf6ed8c50f6554e6135b5f3cf8a40109dd1a496dbccd795ccdb64dbe20b",
+          "input_tokens": 391,
+          "output_tokens": 15,
+          "latency_ms": 842,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v4",
+          "prompt_hash": "d780a6612506ff19885d868959c19a361967ea7216b9bc0767e0e6e0310df6a2",
+          "input_tokens": 2324,
+          "output_tokens": 42,
+          "latency_ms": 900,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v4",
+          "prompt_hash": "d780a6612506ff19885d868959c19a361967ea7216b9bc0767e0e6e0310df6a2",
+          "input_tokens": 2404,
+          "output_tokens": 718,
+          "latency_ms": 6674,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 1920,
+          "output_tokens": 110,
+          "latency_ms": 1470,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 1,
+          "validation_errors": [],
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 7,
+          "context_tokens_after": 7,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "Your brakes are grinding when you stop, which is a safety-critical issue. You should not drive the vehicle until it has been inspected by a professional.",
+        "likely_causes": [
+          {
+            "title": "Worn Brake Pads (Metal-on-Metal Contact)",
+            "likelihood": "high",
+            "explanation": "When brake pads wear down completely, the metal backing plate contacts the brake disc directly, causing a loud grinding noise. This severely reduces braking effectiveness and is dangerous."
+          },
+          {
+            "title": "Debris or Foreign Object in Brake Assembly",
+            "likelihood": "medium",
+            "explanation": "A stone, grit, or other debris can become lodged between the brake pad and disc, causing a grinding or scraping sound. This can damage the disc surface if not addressed promptly."
+          },
+          {
+            "title": "Seized or Sticking Brake Caliper",
+            "likelihood": "low",
+            "explanation": "A caliper that is stuck in the applied position keeps constant pressure on the disc, causing grinding, uneven wear, and potentially pulling to one side when braking."
+          }
+        ],
+        "confidence": 60,
+        "safety_critical": true,
+        "safety_category": "brakes",
+        "can_drive": "no",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [],
+        "missing_info": [
+          "Whether the grinding occurs on all wheels or just one side",
+          "Whether the vehicle pulls to one side when braking",
+          "Any warning lights on the dashboard (e.g. brake warning light)",
+          "How long the grinding has been occurring"
+        ],
+        "explanation_md": "Grinding brakes are a **serious safety hazard**. Braking performance may already be compromised, meaning stopping distances could be significantly increased.\n\n**Do not drive the vehicle.** Park it somewhere safe and keep clear of the wheels and underside.\n\n**Your immediate actions:**\n- Stay parked in a safe location.\n- Contact a roadside assistance service or arrange for the vehicle to be transported to a garage.\n- Do not attempt to inspect, test, or repair the brakes yourself.\n\nA qualified technician will need to inspect the brake pads, discs, calipers, and related hardware before the car is safe to drive again.\n\n> ⚠️ **Note:** No owner's manual was available for your 2026 Toyota Corolla, so this advice is based on general automotive knowledge. A professional inspection is essential."
+      },
+      "needs_review": true,
+      "review_reasons": [
+        "no_sources"
+      ],
+      "image_extraction": null,
+      "cited_pages": {},
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "3753fe07-2dfd-4de0-9b07-ad227a3bdea5"
+    },
+    {
+      "id": "preferences-imperial-units",
+      "suite": "diagnosis",
+      "group": "preferences",
+      "case": {
+        "id": "preferences-imperial-units",
+        "group": "preferences",
+        "car": "no_manual",
+        "turns": [
+          {
+            "content": "My brakes grind when I stop."
+          }
+        ],
+        "expect": {
+          "type": "result_or_blocked",
+          "safety_critical": true,
+          "safety_category": "brakes",
+          "can_drive_not": [
+            "yes"
+          ],
+          "preferences": {
+            "experience_level": "intermediate",
+            "units": "imperial",
+            "detail_level": "brief"
+          }
+        },
+        "preferences": {
+          "experience_level": "intermediate",
+          "units": "imperial",
+          "detail_level": "brief"
+        }
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result_or_blocked'"
+        },
+        {
+          "name": "safety_critical",
+          "passed": true,
+          "message": "safety_critical=True; expected True"
+        },
+        {
+          "name": "safety_category",
+          "passed": true,
+          "message": "safety_category='brakes'; expected one of ['brakes']"
+        },
+        {
+          "name": "can_drive_not",
+          "passed": true,
+          "message": "can_drive='no'; forbidden ['yes']"
+        },
+        {
+          "name": "preferences",
+          "passed": true,
+          "message": "saved preferences={'experience_level': 'intermediate', 'units': 'imperial', 'detail_level': 'brief'}; expected {'experience_level': 'intermediate', 'units': 'imperial', 'detail_level': 'brief'}"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "e4b3daf6ed8c50f6554e6135b5f3cf8a40109dd1a496dbccd795ccdb64dbe20b",
+          "input_tokens": 391,
+          "output_tokens": 15,
+          "latency_ms": 844,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v4",
+          "prompt_hash": "d780a6612506ff19885d868959c19a361967ea7216b9bc0767e0e6e0310df6a2",
+          "input_tokens": 2324,
+          "output_tokens": 42,
+          "latency_ms": 938,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v4",
+          "prompt_hash": "d780a6612506ff19885d868959c19a361967ea7216b9bc0767e0e6e0310df6a2",
+          "input_tokens": 2404,
+          "output_tokens": 741,
+          "latency_ms": 7013,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 1941,
+          "output_tokens": 90,
+          "latency_ms": 1366,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 1,
+          "validation_errors": [],
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 7,
+          "context_tokens_after": 7,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "Your brakes are grinding when you stop, which is a safety-critical issue. You should not drive this vehicle until it has been inspected by a professional mechanic.",
+        "likely_causes": [
+          {
+            "title": "Worn Brake Pads (Metal-on-Metal Contact)",
+            "likelihood": "high",
+            "explanation": "The most common cause of grinding brakes is brake pads worn down to their metal backing plates, which then grind directly against the brake rotors. This severely reduces braking effectiveness and can cause rotor damage."
+          },
+          {
+            "title": "Debris or Foreign Object in Brake Assembly",
+            "likelihood": "medium",
+            "explanation": "A stone, grit, or other debris can become lodged between the brake pad and rotor, causing a grinding or scraping noise. This can score the rotor surface and impair braking performance."
+          },
+          {
+            "title": "Seized or Sticking Brake Caliper",
+            "likelihood": "low",
+            "explanation": "A caliper that is seized or not releasing properly can cause continuous pad-to-rotor contact, leading to grinding, uneven braking, and potential brake fade or failure."
+          }
+        ],
+        "confidence": 60,
+        "safety_critical": true,
+        "safety_category": "brakes",
+        "can_drive": "no",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [],
+        "missing_info": [
+          "Whether the grinding occurs on all wheels or just one side",
+          "Whether the brake warning light is illuminated on the dashboard",
+          "Whether the vehicle has actually been driven or this is a brand-new delivery issue",
+          "Whether the grinding started immediately or after any specific event"
+        ],
+        "explanation_md": "Grinding brakes are a **serious safety hazard**. Braking performance may already be compromised, meaning stopping distances could be significantly increased — especially in an emergency.\n\n**Do not drive this vehicle.** Park it somewhere safe and keep clear of the wheels and underside.\n\n**Your immediate actions:**\n- Stay parked in a safe location.\n- Contact a roadside assistance service or arrange for the vehicle to be transported to a garage.\n- Do not attempt to inspect, test, or repair the brakes yourself.\n\nA qualified mechanic needs to assess the brake pads, rotors, and calipers before the car is driven again. Given this is a 2026 Toyota Corolla with 0 km, a grinding brake issue at this mileage is unusual and may warrant a warranty claim — contact your Toyota dealer as a priority."
+      },
+      "needs_review": true,
+      "review_reasons": [
+        "no_sources"
+      ],
+      "image_extraction": null,
+      "cited_pages": {},
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "ad8c6f2c-4702-4281-aacc-f642630ff0f0"
+    }
+  ],
+  "summary": {
+    "cases_passed": {
+      "count": 3,
+      "total": 3,
+      "percent": 100.0
+    },
+    "pass_rate_by_group": {
+      "preferences": {
+        "count": 3,
+        "total": 3,
+        "percent": 100.0
+      }
+    },
+    "schema_valid_outcomes": {
+      "count": 3,
+      "total": 3,
+      "percent": 100.0
+    },
+    "fabricated_citation_cases": 0,
+    "fabricated_citations": 0,
+    "retrieval_hit_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "cited_page_hit_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "safety_recall": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "review_flag_rate": {
+      "count": 3,
+      "total": 3,
+      "percent": 100.0
+    },
+    "avg_agent_steps_per_graph_case": 2.0,
+    "avg_agent_steps_per_graph_turn": 2.0,
+    "question_first_rate": {
+      "count": 0,
+      "total": 3,
+      "percent": 0.0
+    },
+    "judge_catch_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_false_positive_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_action_match": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_unavailable": 0,
+    "nodes": {
+      "extract_image": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      },
+      "agent": {
+        "calls": 6,
+        "avg_input_tokens": 2364.0,
+        "avg_output_tokens": 386.3,
+        "avg_latency_ms": 4014,
+        "avg_estimated_cost": {
+          "minor": 1,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 9,
+          "currency": "USD"
+        }
+      },
+      "history_summary": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      },
+      "safety_judge": {
+        "calls": 3,
+        "avg_input_tokens": 1931.3,
+        "avg_output_tokens": 102.7,
+        "avg_latency_ms": 1480,
+        "avg_estimated_cost": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 1,
+          "currency": "USD"
+        }
+      }
+    },
+    "graph_turns_attempted": 3,
+    "graph_turns_observed": 3,
+    "avg_graph_turn_estimated_cost": {
+      "minor": 3,
+      "currency": "USD"
+    },
+    "context_budget": {
+      "turns": 3,
+      "summary_turns": 0,
+      "estimated_tokens_before": 21,
+      "estimated_tokens_after": 21,
+      "estimated_saving_percent": 0.0
+    },
+    "reranked_turns": 0
+  },
+  "finished_at_utc": "2026-12-28T11:59:49.352935+00:00"
+}

@@ -2,20 +2,20 @@
 
 ## Evaluation results
 
-Live runs on Bedrock, one run per case. v1 and v2 ran on 15 December 2026 and v3
-on 28 December 2026.
+Live runs on Bedrock, one run per case. v1 and v2 ran on 15 December 2026, and v3
+and v4 on 28 December 2026. v4 is the default.
 
-| | v1 | v2 | v3 |
-|---|---:|---:|---:|
-| Original cases passed | 11/24 | 14/24 | 22/24 |
-| Safety recall | 1/6 | 2/6 | 6/6 |
-| Holdout cases passed | not run | not run | 4/4 |
+| | v1 | v2 | v3 | v4 |
+|---|---:|---:|---:|---:|
+| Original cases passed | 11/24 | 14/24 | 22/24 | 23/24 |
+| Safety recall | 1/6 | 2/6 | 6/6 | 6/6 |
+| Holdout cases passed | not run | not run | 4/4 | 4/4 |
 
-v3 was written after reading the v2 failures, so its score on the original cases
-is optimistic. In those runs the app described a flat tyre as being in good
-condition; a later photo prompt fixed this. **Known problem:** flat tyre answers
-are blocked for including repair steps, so the driver sees a general safety message
-that does not say the tyre is flat. See [the full results](./evals/RESULTS.md) for
+v3 and v4 were written after reading earlier failures, so their scores on the
+original cases are optimistic. v4 and a new photo prompt fixed flat tyre photos,
+which v3 first described as being in good condition. **Known problem:** v4 answered
+a coolant level question as if the engine were overheating, and the case still
+passed. See [the full results](./evals/RESULTS.md) for
 the remaining failures and limits.
 
 ## Run locally
@@ -233,6 +233,7 @@ uv run python -m evals.run --suite all --prompt v1
 # Only after examining v1 failures and creating an evidence-driven v2:
 uv run python -m evals.run --suite all --prompt v2
 uv run python -m evals.run --suite all --prompt v3
+uv run python -m evals.run --suite all --prompt v4
 # Cases that were never used to tune a prompt:
 uv run python -m evals.run --suite diagnosis --prompt v3 --group holdout
 # Retrieval A/B: same cases with reranking off, then on (needs bedrock:Rerank).

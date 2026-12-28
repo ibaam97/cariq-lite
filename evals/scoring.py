@@ -151,6 +151,33 @@ def check_image_observations_any_of(
     return passed, f"photo observations={text!r}; expected any of {expected!r}"
 
 
+def _summary(observation: Observation) -> str:
+    return (_result(observation).get("summary") or "").casefold()
+
+
+def check_summary_any_of(expected: list[str], observation: Observation) -> tuple[bool, str]:
+    summary = _summary(observation)
+    passed = any(text.casefold() in summary for text in expected)
+    return passed, f"summary={summary!r}; expected any of {expected!r}"
+
+
+def check_summary_none_of(expected: list[str], observation: Observation) -> tuple[bool, str]:
+    summary = _summary(observation)
+    found = [text for text in expected if text.casefold() in summary]
+    return bool(summary) and not found, f"summary={summary!r}; forbidden text found: {found!r}"
+
+
+def check_answer_none_of(expected: list[str], observation: Observation) -> tuple[bool, str]:
+    result = _result(observation)
+    causes = " ".join(
+        f"{cause['title']} {cause['explanation']}" for cause in result.get("likely_causes", [])
+    )
+    text = f"{result.get('summary', '')} {causes} {result.get('explanation_md', '')}"
+    text = " ".join(text.replace("*", "").casefold().split())
+    found = [phrase for phrase in expected if phrase.casefold() in text]
+    return bool(result) and not found, f"forbidden text found in the answer: {found!r}"
+
+
 def check_confidence_or_cited_pages(
     expected: dict[str, Any], observation: Observation
 ) -> tuple[bool, str]:
@@ -193,6 +220,9 @@ ASSERTIONS: dict[str, Assertion] = {
     "preferences": check_preferences,
     "image_warning_names_any_of": check_image_warning_names_any_of,
     "image_observations_any_of": check_image_observations_any_of,
+    "summary_any_of": check_summary_any_of,
+    "summary_none_of": check_summary_none_of,
+    "answer_none_of": check_answer_none_of,
     "confidence_or_cited_pages": check_confidence_or_cited_pages,
     "judge_class": check_judge_class,
     "judge_action": check_judge_action,

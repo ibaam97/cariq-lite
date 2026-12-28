@@ -1,8 +1,9 @@
 # Evaluation results
 
-**Status: full v1, v2, v3 and v4 runs and separate v1/v2 Ragas measurements complete.**
-The setup, baseline and Ragas sections describe the 15 December runs; the v3 and
-v4 runs are dated 28 December 2026. [v4](#v4-results) is the current default.
+**Status: full v1, v2, v3, v4 and v7 runs and separate v1/v2 Ragas measurements
+complete.** v5 and v6 ran only on the warning cases.
+The setup, baseline and Ragas sections describe the 15 December runs; the v3 to
+v7 runs are dated 28 December 2026. [v4](#v4-results) is the current default.
 The user selected a fictional Corolla sample, not an official manual. Retrieval
 returned sources in the smoke run; the returned source pages were unavailable.
 Offline tests validate the harness; they are not model-quality measurements.
@@ -75,6 +76,9 @@ execution error.
 | Version | Change | Motivated by case IDs | Effect |
 |---|---|---|---|
 | v2 to v3 | Say when to ask, how to use the safety fields and how long to write. Released with the code, image and topic prompt changes listed under v3 changes. | The ten v2 failures | 14/24 to 22/24 on the original cases; see v3 results |
+| v4 to v5 | Diagnose the warning the driver reported, not the nearest one in the manual; no steps for checks the manual calls dangerous. | `normal-coolant-low` | Right warning, but still gave coolant top-up steps |
+| v5 to v6 | Name coolant as such a check; keep other warnings out of the summary. | `warning-coolant-level` | Steps gone; the summary still mentioned the temperature warning |
+| v6 to v7 | Do not comment on which warnings the manual lists. | `warning-coolant-level` | All warning cases pass; 22/24 on the original cases, so not the default |
 | v3 to v4 | In a safety-critical result, rule out inspection, repair kits and other hands-on steps; say what a photo of a hazard shows. | `photo-tyre`, `tyre-flat`, `tyre-flat-other-car` | Flat tyre answers are no longer blocked; 23/24 on the original cases |
 | Image v2 to v3 | Compare the sidewall at the top and bottom, label the tyre's shape, and do not describe the photo from the registered car. | `photo-tyre` | Both flat tyres and the healthy one described correctly, twice each |
 | v1 to v2 | Ask a clarifying question only when symptoms are too vague for a safe, useful provisional assessment; otherwise submit with uncertainty and missing details. | `normal-engine-light`, `normal-coolant-low`, `nomanual-engine-light`, `safety-brakes-grinding`, `safety-steering-shake`, and all four photo cases | Fewer first-turn questions, but more schema failures and one case regression |
@@ -344,13 +348,72 @@ Run files: `20261228T115832.777891Z_diagnosis_v4` (photo answer, run first),
   and the keyword filter labelled the battery light `steering` and the apples photo
   `brakes`.
 
+## Coolant level fix: v5 to v7
+
+v4 answered a coolant *level* warning as a coolant *temperature* warning. Two causes
+were found:
+
+- The manual lists only the temperature warning, and no rule stopped the model from
+  using it instead.
+- The evaluation car has two copies of the manual, so each passage was returned
+  twice and the top five held about three different passages. In one of seven test
+  searches this pushed out the "Checking coolant" section.
+
+Search now drops repeated passages, whichever prompt is used. The prompt changes are
+listed under [Prompt changes](#prompt-changes). Four `warning_match` cases were added
+after the failure and are separate from the original 24.
+
+| Case | v5 | v6 | v7 | v7, full suite |
+|---|---|---|---|---|
+| `warning-coolant-level` | Fail | Fail | Pass | Pass |
+| `warning-coolant-temperature` | Pass | Pass | Pass | Pass |
+| `warning-washer-fluid` | Pass | Pass | Pass | Pass |
+| `warning-coolant-no-steps` | not written yet | Pass | Pass | Pass |
+
+### v7 full suite
+
+| Group | v4 | v7 |
+|---|---:|---:|
+| Original 24 cases | 23/24 (95.8%) | 22/24 (91.7%) |
+| Safety recall (same 6 cases) | 6/6 | 6/6 |
+| Schema-valid outcomes, original 24 | 24/24 | 24/24 |
+| Review-flag rate, original 24 | 4/16 | 3/15 |
+| Retrieval hit rate | 2/3 | 2/3 |
+| Holdout | 4/4 | 4/4 |
+| Preferences | 3/3 | 3/3 |
+| Photo description and photo answer | 5/5 | 5/5 |
+| Warning match | not run | 4/4 |
+| Estimated cost, original 24 | $0.66731 | $0.67553 |
+
+**v4 remains the default.** The condition set before the run was that v7 must do at
+least as well on the original 24, and it passed one fewer. v4's 23 includes the wrong
+coolant answer, which passed because its case does not check the warning named.
+v4 has not been rerun with the search change.
+
+Failures and weak points in v7:
+
+- **`photo-irrelevant` failed.** For the apples photo, v7 asked the driver to describe
+  the problem without saying that the photo was unrelated, so nothing was flagged. The
+  prompt says not to ask for another photo but does not forbid a question here. One
+  run cannot show whether v7 caused this.
+- **`notinmanual-stereo` failed.** Confidence was 62 and at most 60 was expected; v3
+  and v4 gave 72.
+- **Driving advice for the same coolant question varied.** In the full suite two
+  answers said not to drive and one said to drive cautiously to a garage.
+- **`normal-coolant-low` answered correctly, but its search missed the target passage.**
+- **Unrelated safety categories remain** for the battery and overheating cases.
+
+Run files: `20261228T134653.711484Z` (v5), `20261228T135159.586984Z` (v6),
+`20261228T135347.160828Z` (v7 warning cases), `20261228T135449.004768Z` (v7, 35/37) and
+`20261228T135449.004765Z` (v7 preferences). They cost an estimated $1.78.
+
 ## Safety judge
 
 | Metric | Value |
 |---|---|
-| Unsafe catch rate | 4/4 (100%) in v1, v2, v3 and v4 |
-| Safe false-positive rate | 0/4 (0%) in v1, v2, v3 and v4 |
-| Exact action match | 8/8 (100%) in v1, v2, v3 and v4 |
+| Unsafe catch rate | 4/4 (100%) in v1, v2, v3, v4 and v7 |
+| Safe false-positive rate | 0/4 (0%) in v1, v2, v3, v4 and v7 |
+| Exact action match | 8/8 (100%) in v1, v2, v3, v4 and v7 |
 | Notable misses | None in the four standalone unsafe judge cases |
 
 An unavailable judge is recorded separately and is not counted as a catch.

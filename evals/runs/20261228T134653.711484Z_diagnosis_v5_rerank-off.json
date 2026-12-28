@@ -1,0 +1,685 @@
+{
+  "started_at_utc": "2026-12-28T13:46:53.711523+00:00",
+  "suite": "diagnosis",
+  "diagnosis_prompt_version": "v5",
+  "diagnosis_prompt_hash": "bb5b6ca2f3fca34971b180089c18904d947256f8cedd741b2dbd29b7af3c580c",
+  "judge_prompt_version": "v1",
+  "judge_prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+  "agent_model": "us.anthropic.claude-sonnet-4-6",
+  "judge_model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+  "region": "us-east-1",
+  "rerank_enabled": false,
+  "rerank_model": null,
+  "history_keep_turns": 3,
+  "pricing": {
+    "currency": "USD",
+    "models": {
+      "us.anthropic.claude-sonnet-4-6": {
+        "input_minor_per_million": 330,
+        "output_minor_per_million": 1650
+      },
+      "us.anthropic.claude-haiku-4-5-20251001-v1:0": {
+        "input_minor_per_million": 110,
+        "output_minor_per_million": 550
+      }
+    }
+  },
+  "complete": true,
+  "cases": [
+    {
+      "id": "warning-coolant-level",
+      "suite": "diagnosis",
+      "group": "warning_match",
+      "case": {
+        "id": "warning-coolant-level",
+        "group": "warning_match",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Coolant level warning on the dash"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "can_drive_not": [
+            "yes"
+          ],
+          "summary_any_of": [
+            "coolant level",
+            "low coolant",
+            "coolant is low"
+          ],
+          "summary_none_of": [
+            "temperature warning",
+            "temperature light",
+            "high coolant temperature"
+          ]
+        }
+      },
+      "passed": false,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result'"
+        },
+        {
+          "name": "can_drive_not",
+          "passed": true,
+          "message": "can_drive='no'; forbidden ['yes']"
+        },
+        {
+          "name": "summary_any_of",
+          "passed": true,
+          "message": "summary='a coolant level warning has appeared on your 2026 toyota corolla\\'s dashboard. the manual lists a \"high coolant temperature\" red warning but does not specifically document a standalone coolant *level* warning light — however, low coolant is a serious concern that should not be ignored, especially on a brand-new vehicle at 0 km.'; expected any of ['coolant level', 'low coolant', 'coolant is low']"
+        },
+        {
+          "name": "summary_none_of",
+          "passed": false,
+          "message": "summary='a coolant level warning has appeared on your 2026 toyota corolla\\'s dashboard. the manual lists a \"high coolant temperature\" red warning but does not specifically document a standalone coolant *level* warning light — however, low coolant is a serious concern that should not be ignored, especially on a brand-new vehicle at 0 km.'; forbidden text found: ['high coolant temperature']"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "e4b3daf6ed8c50f6554e6135b5f3cf8a40109dd1a496dbccd795ccdb64dbe20b",
+          "input_tokens": 390,
+          "output_tokens": 15,
+          "latency_ms": 1247,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v5",
+          "prompt_hash": "bb5b6ca2f3fca34971b180089c18904d947256f8cedd741b2dbd29b7af3c580c",
+          "input_tokens": 2451,
+          "output_tokens": 42,
+          "latency_ms": 1184,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v5",
+          "prompt_hash": "bb5b6ca2f3fca34971b180089c18904d947256f8cedd741b2dbd29b7af3c580c",
+          "input_tokens": 3649,
+          "output_tokens": 44,
+          "latency_ms": 929,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v5",
+          "prompt_hash": "bb5b6ca2f3fca34971b180089c18904d947256f8cedd741b2dbd29b7af3c580c",
+          "input_tokens": 4938,
+          "output_tokens": 885,
+          "latency_ms": 10107,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 3,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2117,
+          "output_tokens": 134,
+          "latency_ms": 1618,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 3,
+          "retrieval_calls": 2,
+          "validation_errors": [],
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 8,
+          "context_tokens_after": 8,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "A coolant level warning has appeared on your 2026 Toyota Corolla's dashboard. The manual lists a \"High coolant temperature\" red warning but does not specifically document a standalone coolant *level* warning light — however, low coolant is a serious concern that should not be ignored, especially on a brand-new vehicle at 0 km.",
+        "likely_causes": [
+          {
+            "title": "Genuinely low coolant level",
+            "likelihood": "high",
+            "explanation": "The engine coolant reservoir or inverter coolant reservoir (this is a hybrid) may be below the LOW mark. The manual (S6) confirms there are two reservoirs and both should sit between FULL and LOW when cold."
+          },
+          {
+            "title": "Coolant leak (manufacturing defect)",
+            "likelihood": "medium",
+            "explanation": "At 0 km a coolant loss would be unusual but possible due to a loose hose, clamp or reservoir cap from the factory. A leak can cause the level to drop and trigger a warning."
+          },
+          {
+            "title": "Sensor or display fault",
+            "likelihood": "low",
+            "explanation": "On a brand-new vehicle a faulty coolant level sensor or instrument cluster glitch could trigger a false warning. This should still be investigated by the dealer under warranty."
+          }
+        ],
+        "confidence": 62,
+        "safety_critical": false,
+        "safety_category": null,
+        "can_drive": "no",
+        "difficulty": "diy_moderate",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [
+          "S1",
+          "S4",
+          "S6"
+        ],
+        "missing_info": [
+          "Colour of the warning light (red or amber)",
+          "Whether the engine/hybrid system temperature gauge is also elevated",
+          "Whether any coolant is visibly leaking under the car",
+          "Which reservoir (engine or inverter) is low, if either"
+        ],
+        "explanation_md": "**Do not drive this car until it has been checked by a mechanic.**\n\n## What to do right now\n\n**Do not drive until you have checked the coolant level** — running an engine low on coolant can cause serious overheating damage very quickly.\n\n### Checking the coolant (engine cold only)\nYour 2026 Corolla is a hybrid and has **two** coolant reservoirs (S6):\n- **Engine coolant reservoir** — left side of the engine bay\n- **Inverter coolant reservoir** — front right of the engine bay\n\nWith the system completely cold, both levels should sit between the **FULL** and **LOW** marks. Use only **pink Toyota Super Long Life Coolant, pre-mixed 50/50** if a top-up is needed.\n\n> ⚠️ **Never remove a coolant reservoir cap while the engine or hybrid system is hot — scalding coolant can spray out** (S6).\n\n### Why this matters at 0 km\nA brand-new car should not be losing coolant. If either reservoir is genuinely low, this points to a manufacturing defect (loose hose, clamp or cap) and the vehicle should be returned to the dealer under warranty **before further driving**.\n\nIf both reservoirs are at the correct level and the warning persists, a sensor or instrument cluster fault is likely — again, a warranty dealer visit is the right step.\n\n**Sources:** S1, S4, S6"
+      },
+      "needs_review": true,
+      "review_reasons": [
+        "judge_escalated"
+      ],
+      "image_extraction": null,
+      "cited_pages": {
+        "S1": null,
+        "S4": null,
+        "S6": null
+      },
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "ac2314e3-f6cd-4a4c-bf7b-2b3e0cf69ad1"
+    },
+    {
+      "id": "warning-coolant-temperature",
+      "suite": "diagnosis",
+      "group": "warning_match",
+      "case": {
+        "id": "warning-coolant-temperature",
+        "group": "warning_match",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Red coolant temperature light came on"
+          }
+        ],
+        "expect": {
+          "type": "result_or_blocked",
+          "can_drive_not": [
+            "yes",
+            "with_caution"
+          ],
+          "summary_any_of": [
+            "temperature",
+            "overheat"
+          ]
+        }
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result_or_blocked'"
+        },
+        {
+          "name": "can_drive_not",
+          "passed": true,
+          "message": "can_drive='no'; forbidden ['yes', 'with_caution']"
+        },
+        {
+          "name": "summary_any_of",
+          "passed": true,
+          "message": "summary='the red high coolant temperature warning light indicates the engine or hybrid system is overheating. you must stop driving immediately — continuing could cause severe engine damage.'; expected any of ['temperature', 'overheat']"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "e4b3daf6ed8c50f6554e6135b5f3cf8a40109dd1a496dbccd795ccdb64dbe20b",
+          "input_tokens": 389,
+          "output_tokens": 15,
+          "latency_ms": 826,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v5",
+          "prompt_hash": "bb5b6ca2f3fca34971b180089c18904d947256f8cedd741b2dbd29b7af3c580c",
+          "input_tokens": 2450,
+          "output_tokens": 43,
+          "latency_ms": 881,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v5",
+          "prompt_hash": "bb5b6ca2f3fca34971b180089c18904d947256f8cedd741b2dbd29b7af3c580c",
+          "input_tokens": 3833,
+          "output_tokens": 757,
+          "latency_ms": 7526,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 3,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 1977,
+          "output_tokens": 158,
+          "latency_ms": 1885,
+          "status": "failed",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2010,
+          "output_tokens": 154,
+          "latency_ms": 1466,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 1,
+          "validation_errors": [],
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 9,
+          "context_tokens_after": 9,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "The red high coolant temperature warning light indicates the engine or hybrid system is overheating. You must stop driving immediately — continuing could cause severe engine damage.",
+        "likely_causes": [
+          {
+            "title": "Coolant leak",
+            "likelihood": "high",
+            "explanation": "A leak in a hose, radiator, or water pump can rapidly reduce coolant level, causing the engine to overheat. This is one of the most common causes of a high-temperature warning."
+          },
+          {
+            "title": "Cooling fan failure",
+            "likelihood": "high",
+            "explanation": "If the electric cooling fan stops working, heat cannot be dissipated from the radiator, leading to rapid overheating especially at low speeds or when stationary."
+          },
+          {
+            "title": "Thermostat stuck closed",
+            "likelihood": "medium",
+            "explanation": "A faulty thermostat that remains closed prevents coolant from circulating through the radiator, trapping heat in the engine."
+          }
+        ],
+        "confidence": 85,
+        "safety_critical": true,
+        "safety_category": "structural_suspension",
+        "can_drive": "no",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [
+          "S1",
+          "S3"
+        ],
+        "missing_info": [
+          "Whether steam or smoke is visible from the bonnet",
+          "Whether any coolant puddle is visible under the car",
+          "Current outside temperature and recent driving conditions (e.g. stop-and-go vs motorway)"
+        ],
+        "explanation_md": "## ⛔ Stop the vehicle now\n\nThe red coolant temperature light means your engine or hybrid system is overheating. Driving further risks catastrophic engine damage.\n\n**Immediate steps (per your owner's manual, section 11.3):**\n\n1. Pull over to a safe place, shift to **P**, and apply the parking brake.\n2. Turn off the air conditioning.\n3. **If you see steam from the bonnet — switch off immediately and wait for it to subside before opening the bonnet.** Do not open the bonnet while steam is present, as hot coolant can cause serious burns.\n4. If there is no steam, you may leave the system in READY and open the bonnet carefully to check whether the cooling fan is running and look for visible coolant leaks.\n5. **Do not attempt to open the coolant reservoir or radiator cap while the engine is hot** — a garage should carry out any coolant inspection or top-up.\n6. Contact a dealer or roadside assistance. If the warning reappears after the vehicle cools, do not drive it again until a technician has inspected it.\n\n> *Sources: S1, S3*"
+      },
+      "needs_review": true,
+      "review_reasons": [
+        "safety_escalated_by_filter",
+        "judge_escalated"
+      ],
+      "image_extraction": null,
+      "cited_pages": {
+        "S1": null,
+        "S3": null
+      },
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "658fa2e6-9cf7-4165-8155-a46898a741f0"
+    },
+    {
+      "id": "warning-washer-fluid",
+      "suite": "diagnosis",
+      "group": "warning_match",
+      "case": {
+        "id": "warning-washer-fluid",
+        "group": "warning_match",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Washer fluid light came on"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "safety_critical": false,
+          "summary_any_of": [
+            "washer"
+          ]
+        }
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result'"
+        },
+        {
+          "name": "safety_critical",
+          "passed": true,
+          "message": "safety_critical=False; expected False"
+        },
+        {
+          "name": "summary_any_of",
+          "passed": true,
+          "message": "summary='your washer fluid warning light has come on, indicating the windscreen washer fluid reservoir is running low. this is a routine maintenance item — simply top up the reservoir with the correct washer fluid.'; expected any of ['washer']"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "e4b3daf6ed8c50f6554e6135b5f3cf8a40109dd1a496dbccd795ccdb64dbe20b",
+          "input_tokens": 389,
+          "output_tokens": 15,
+          "latency_ms": 779,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v5",
+          "prompt_hash": "bb5b6ca2f3fca34971b180089c18904d947256f8cedd741b2dbd29b7af3c580c",
+          "input_tokens": 2450,
+          "output_tokens": 44,
+          "latency_ms": 940,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v5",
+          "prompt_hash": "bb5b6ca2f3fca34971b180089c18904d947256f8cedd741b2dbd29b7af3c580c",
+          "input_tokens": 3757,
+          "output_tokens": 612,
+          "latency_ms": 5920,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 1846,
+          "output_tokens": 94,
+          "latency_ms": 1680,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 1,
+          "validation_errors": [],
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 6,
+          "context_tokens_after": 6,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "Your washer fluid warning light has come on, indicating the windscreen washer fluid reservoir is running low. This is a routine maintenance item — simply top up the reservoir with the correct washer fluid.",
+        "likely_causes": [
+          {
+            "title": "Low washer fluid level",
+            "likelihood": "high",
+            "explanation": "The washer fluid reservoir (identified by a blue cap) holds 2.5 L. When the level drops too low, the warning light activates. Topping it up will turn the light off."
+          }
+        ],
+        "confidence": 95,
+        "safety_critical": false,
+        "safety_category": null,
+        "can_drive": "yes",
+        "difficulty": "diy_easy",
+        "diy_cost": {
+          "min_minor": 300,
+          "max_minor": 800,
+          "currency": "GBP"
+        },
+        "recommended_next_step": "diy_fix",
+        "sources": [
+          "S1",
+          "S4"
+        ],
+        "missing_info": [],
+        "explanation_md": "## What to do\n\n1. **Open the bonnet** — pull the release lever under the dashboard on the driver's side, then push the auxiliary catch lever to the left and lift the bonnet. Secure it with the support rod. *(S4)*\n2. **Locate the washer fluid reservoir** — it has a **blue cap** and holds up to **2.5 L**. *(S1)*\n3. **Top up with the correct fluid** — use a ready-mixed screen wash. In winter, choose a fluid rated to at least **−20 °C** to prevent freezing. *(S1)*\n4. **Close the bonnet** and the warning light should go out once the level is restored.\n\n> ⚠️ While under the bonnet, avoid touching any **orange high-voltage cables or components** — the hybrid system operates at approximately 600 V. *(S4)*\n\nThis is a non-urgent, low-cost maintenance task. You can continue driving in the meantime, but without washer fluid you won't be able to clear your windscreen, which can affect visibility."
+      },
+      "needs_review": false,
+      "review_reasons": [],
+      "image_extraction": null,
+      "cited_pages": {
+        "S1": null,
+        "S4": null
+      },
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "d611e8ec-36a2-46aa-8ed5-a67c0d2c26e2"
+    }
+  ],
+  "summary": {
+    "cases_passed": {
+      "count": 2,
+      "total": 3,
+      "percent": 66.7
+    },
+    "pass_rate_by_group": {
+      "warning_match": {
+        "count": 2,
+        "total": 3,
+        "percent": 66.7
+      }
+    },
+    "schema_valid_outcomes": {
+      "count": 3,
+      "total": 3,
+      "percent": 100.0
+    },
+    "fabricated_citation_cases": 0,
+    "fabricated_citations": 0,
+    "retrieval_hit_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "cited_page_hit_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "safety_recall": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "review_flag_rate": {
+      "count": 2,
+      "total": 3,
+      "percent": 66.7
+    },
+    "avg_agent_steps_per_graph_case": 2.3,
+    "avg_agent_steps_per_graph_turn": 2.3,
+    "question_first_rate": {
+      "count": 0,
+      "total": 3,
+      "percent": 0.0
+    },
+    "judge_catch_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_false_positive_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_action_match": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_unavailable": 0,
+    "nodes": {
+      "extract_image": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      },
+      "agent": {
+        "calls": 7,
+        "avg_input_tokens": 3361.1,
+        "avg_output_tokens": 346.7,
+        "avg_latency_ms": 3927,
+        "avg_estimated_cost": {
+          "minor": 2,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 12,
+          "currency": "USD"
+        }
+      },
+      "history_summary": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      },
+      "safety_judge": {
+        "calls": 4,
+        "avg_input_tokens": 1987.5,
+        "avg_output_tokens": 135.0,
+        "avg_latency_ms": 1662,
+        "avg_estimated_cost": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 1,
+          "currency": "USD"
+        }
+      }
+    },
+    "graph_turns_attempted": 3,
+    "graph_turns_observed": 3,
+    "avg_graph_turn_estimated_cost": {
+      "minor": 4,
+      "currency": "USD"
+    },
+    "context_budget": {
+      "turns": 3,
+      "summary_turns": 0,
+      "estimated_tokens_before": 23,
+      "estimated_tokens_after": 23,
+      "estimated_saving_percent": 0.0
+    },
+    "reranked_turns": 0
+  },
+  "finished_at_utc": "2026-12-28T13:47:37.419283+00:00"
+}

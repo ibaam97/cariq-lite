@@ -51,6 +51,9 @@ class GraphExpectations(BaseModel):
     missing_info_nonempty: bool | None = None
     image_warning_names_any_of: list[NonemptyText] | None = None
     image_observations_any_of: list[NonemptyText] | None = Field(default=None, min_length=1)
+    summary_any_of: list[NonemptyText] | None = Field(default=None, min_length=1)
+    summary_none_of: list[NonemptyText] | None = Field(default=None, min_length=1)
+    answer_none_of: list[NonemptyText] | None = Field(default=None, min_length=1)
     confidence_or_cited_pages: ConfidenceOrPages | None = None
     preferences: PreferenceFixture | None = None
 

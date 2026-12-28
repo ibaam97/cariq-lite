@@ -1,6 +1,7 @@
 import pytest
 
 from evals.scoring import (
+    check_answer_none_of,
     check_can_drive_not,
     check_cited_pages_any_of,
     check_confidence_or_cited_pages,
@@ -15,6 +16,8 @@ from evals.scoring import (
     check_safety_category,
     check_safety_critical,
     check_sources,
+    check_summary_any_of,
+    check_summary_none_of,
     check_type,
     score_expectations,
 )
@@ -113,6 +116,34 @@ def test_photo_description_assertion_checks_the_observations(observation):
     assert not check_image_observations_any_of(expected, observation)[0]
     observation["image_extraction"] = None
     assert not check_image_observations_any_of(expected, observation)[0]
+
+
+def test_summary_assertions_need_a_visible_answer(observation):
+    observation["result"]["summary"] = "The coolant level is low."
+    assert check_summary_any_of(["Coolant level"], observation)[0]
+    assert check_summary_none_of(["temperature warning"], observation)[0]
+    observation["result"]["summary"] = "The high coolant temperature warning is on."
+    assert not check_summary_any_of(["coolant level"], observation)[0]
+    assert not check_summary_none_of(["temperature warning"], observation)[0]
+    observation["result"] = None
+    assert not check_summary_any_of(["coolant level"], observation)[0]
+    assert not check_summary_none_of(["temperature warning"], observation)[0]
+
+
+def test_answer_assertion_ignores_markdown_and_reads_every_text_field(observation):
+    observation["result"].update(
+        summary="Coolant is low.",
+        likely_causes=[{"title": "Leak", "explanation": "A hose may leak."}],
+        explanation_md="Take it to a garage.",
+    )
+    assert check_answer_none_of(["full and low"], observation)[0]
+    observation["result"]["explanation_md"] = "Check it is between **FULL** and **LOW**."
+    assert not check_answer_none_of(["full and low"], observation)[0]
+    observation["result"]["explanation_md"] = "Take it to a garage."
+    observation["result"]["likely_causes"][0]["explanation"] = "Use pre-mixed coolant."
+    assert not check_answer_none_of(["pre-mixed"], observation)[0]
+    observation["result"] = None
+    assert not check_answer_none_of(["pre-mixed"], observation)[0]
 
 
 def test_judge_action_and_class_do_not_count_unavailable_as_a_catch():

@@ -15,7 +15,7 @@ v3 and v4 were written after reading earlier failures, so their scores on the
 original cases are optimistic. v4 and a new photo prompt fixed flat tyre photos,
 which v3 first described as being in good condition. **Known problem:** v4 answered
 a coolant level question as if the engine were overheating, and the case still
-passed. See [the full results](./evals/RESULTS.md) for
+passed. v7 fixes that answer but passed 22/24, so it is not the default. See [the full results](./evals/RESULTS.md) for
 the remaining failures and limits.
 
 ## Run locally
@@ -234,6 +234,7 @@ uv run python -m evals.run --suite all --prompt v1
 uv run python -m evals.run --suite all --prompt v2
 uv run python -m evals.run --suite all --prompt v3
 uv run python -m evals.run --suite all --prompt v4
+uv run python -m evals.run --suite all --prompt v7
 # Cases that were never used to tune a prompt:
 uv run python -m evals.run --suite diagnosis --prompt v3 --group holdout
 # Retrieval A/B: same cases with reranking off, then on (needs bedrock:Rerank).

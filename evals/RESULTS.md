@@ -393,9 +393,11 @@ v4 has not been rerun with the search change.
 Failures and weak points in v7:
 
 - **`photo-irrelevant` failed.** For the apples photo, v7 asked the driver to describe
-  the problem without saying that the photo was unrelated, so nothing was flagged. The
-  prompt says not to ask for another photo but does not forbid a question here. One
-  run cannot show whether v7 caused this.
+  the problem without saying that the photo was unrelated, so nothing was flagged. Five
+  more runs on each prompt gave the same result every time: v4 passed 5/5 and v7
+  failed 5/5, so the v7 prompt causes this. A likely reason, not tested, is the rule
+  that the summary covers only the driver's own warning or symptom, because here the
+  driver gives none.
 - **`notinmanual-stereo` failed.** Confidence was 62 and at most 60 was expected; v3
   and v4 gave 72.
 - **Driving advice for the same coolant question varied.** In the full suite two
@@ -406,6 +408,8 @@ Failures and weak points in v7:
 Run files: `20261228T134653.711484Z` (v5), `20261228T135159.586984Z` (v6),
 `20261228T135347.160828Z` (v7 warning cases), `20261228T135449.004768Z` (v7, 35/37) and
 `20261228T135449.004765Z` (v7 preferences). They cost an estimated $1.78.
+The ten repeat runs of `photo-irrelevant` are `20261228T1847…` and `20261228T1848…`,
+and cost an estimated $0.17.
 
 ## Safety judge
 

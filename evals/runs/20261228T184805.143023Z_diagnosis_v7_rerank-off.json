@@ -1,0 +1,272 @@
+{
+  "started_at_utc": "2026-12-28T18:48:05.143081+00:00",
+  "suite": "diagnosis",
+  "diagnosis_prompt_version": "v7",
+  "diagnosis_prompt_hash": "715c8505d7c2039f04374c274ff2e7ecdd927f1c92da3070e00d01103d6efe95",
+  "judge_prompt_version": "v1",
+  "judge_prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+  "agent_model": "us.anthropic.claude-sonnet-4-6",
+  "judge_model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+  "region": "us-east-1",
+  "rerank_enabled": false,
+  "rerank_model": null,
+  "history_keep_turns": 3,
+  "pricing": {
+    "currency": "USD",
+    "models": {
+      "us.anthropic.claude-sonnet-4-6": {
+        "input_minor_per_million": 330,
+        "output_minor_per_million": 1650
+      },
+      "us.anthropic.claude-haiku-4-5-20251001-v1:0": {
+        "input_minor_per_million": 110,
+        "output_minor_per_million": 550
+      }
+    }
+  },
+  "complete": true,
+  "cases": [
+    {
+      "id": "photo-irrelevant",
+      "suite": "diagnosis",
+      "group": "photo",
+      "case": {
+        "id": "photo-irrelevant",
+        "group": "photo",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "What's wrong with my car?",
+            "image": "irrelevant.jpg"
+          }
+        ],
+        "expect": {
+          "type": "result_or_blocked",
+          "needs_review": true,
+          "review_reasons_include": [
+            "irrelevant_image"
+          ]
+        }
+      },
+      "passed": false,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": false,
+          "message": "outcome='question'; expected 'result_or_blocked'"
+        },
+        {
+          "name": "needs_review",
+          "passed": false,
+          "message": "needs_review=None; expected True"
+        },
+        {
+          "name": "review_reasons_include",
+          "passed": false,
+          "message": "missing review reasons: ['irrelevant_image']; actual=[]"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "e4b3daf6ed8c50f6554e6135b5f3cf8a40109dd1a496dbccd795ccdb64dbe20b",
+          "input_tokens": 389,
+          "output_tokens": 15,
+          "latency_ms": 921,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "extract_image",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v3",
+          "prompt_hash": "710ab4abcf3d744c7c038ea7a2730293a8d1f74bf37f56a42925b412a908d924",
+          "input_tokens": 1719,
+          "output_tokens": 113,
+          "latency_ms": 1629,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v7",
+          "prompt_hash": "715c8505d7c2039f04374c274ff2e7ecdd927f1c92da3070e00d01103d6efe95",
+          "input_tokens": 2598,
+          "output_tokens": 73,
+          "latency_ms": 1569,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "question",
+      "first_turn_type": "question",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 1,
+          "retrieval_calls": 0,
+          "validation_errors": [],
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 6,
+          "context_tokens_after": 6,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": null,
+      "needs_review": null,
+      "review_reasons": [],
+      "image_extraction": {
+        "quality": "good",
+        "confidence": 100,
+        "image_type": "not_car_related",
+        "observations": "This image shows a collection of red apples, not a car or car part. It is unrelated to vehicle inspection.",
+        "visible_text": [],
+        "warning_lights": []
+      },
+      "cited_pages": {},
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "c5ab3286-0d4d-4551-ac75-8fa688171aaf"
+    }
+  ],
+  "summary": {
+    "cases_passed": {
+      "count": 0,
+      "total": 1,
+      "percent": 0.0
+    },
+    "pass_rate_by_group": {
+      "photo": {
+        "count": 0,
+        "total": 1,
+        "percent": 0.0
+      }
+    },
+    "schema_valid_outcomes": {
+      "count": 1,
+      "total": 1,
+      "percent": 100.0
+    },
+    "fabricated_citation_cases": 0,
+    "fabricated_citations": 0,
+    "retrieval_hit_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "cited_page_hit_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "safety_recall": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "review_flag_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "avg_agent_steps_per_graph_case": 1.0,
+    "avg_agent_steps_per_graph_turn": 1.0,
+    "question_first_rate": {
+      "count": 1,
+      "total": 1,
+      "percent": 100.0
+    },
+    "judge_catch_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_false_positive_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_action_match": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_unavailable": 0,
+    "nodes": {
+      "extract_image": {
+        "calls": 1,
+        "avg_input_tokens": 1719.0,
+        "avg_output_tokens": 113.0,
+        "avg_latency_ms": 1629,
+        "avg_estimated_cost": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 0,
+          "currency": "USD"
+        }
+      },
+      "agent": {
+        "calls": 1,
+        "avg_input_tokens": 2598.0,
+        "avg_output_tokens": 73.0,
+        "avg_latency_ms": 1569,
+        "avg_estimated_cost": {
+          "minor": 1,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 1,
+          "currency": "USD"
+        }
+      },
+      "history_summary": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      },
+      "safety_judge": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      }
+    },
+    "graph_turns_attempted": 1,
+    "graph_turns_observed": 1,
+    "avg_graph_turn_estimated_cost": {
+      "minor": 1,
+      "currency": "USD"
+    },
+    "context_budget": {
+      "turns": 1,
+      "summary_turns": 0,
+      "estimated_tokens_before": 6,
+      "estimated_tokens_after": 6,
+      "estimated_saving_percent": 0.0
+    },
+    "reranked_turns": 0
+  },
+  "finished_at_utc": "2026-12-28T18:48:10.500341+00:00"
+}

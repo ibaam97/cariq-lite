@@ -1,0 +1,320 @@
+{
+  "started_at_utc": "2026-12-28T18:48:26.975474+00:00",
+  "suite": "diagnosis",
+  "diagnosis_prompt_version": "v4",
+  "diagnosis_prompt_hash": "d780a6612506ff19885d868959c19a361967ea7216b9bc0767e0e6e0310df6a2",
+  "judge_prompt_version": "v1",
+  "judge_prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+  "agent_model": "us.anthropic.claude-sonnet-4-6",
+  "judge_model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+  "region": "us-east-1",
+  "rerank_enabled": false,
+  "rerank_model": null,
+  "history_keep_turns": 3,
+  "pricing": {
+    "currency": "USD",
+    "models": {
+      "us.anthropic.claude-sonnet-4-6": {
+        "input_minor_per_million": 330,
+        "output_minor_per_million": 1650
+      },
+      "us.anthropic.claude-haiku-4-5-20251001-v1:0": {
+        "input_minor_per_million": 110,
+        "output_minor_per_million": 550
+      }
+    }
+  },
+  "complete": true,
+  "cases": [
+    {
+      "id": "photo-irrelevant",
+      "suite": "diagnosis",
+      "group": "photo",
+      "case": {
+        "id": "photo-irrelevant",
+        "group": "photo",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "What's wrong with my car?",
+            "image": "irrelevant.jpg"
+          }
+        ],
+        "expect": {
+          "type": "result_or_blocked",
+          "needs_review": true,
+          "review_reasons_include": [
+            "irrelevant_image"
+          ]
+        }
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result_or_blocked'"
+        },
+        {
+          "name": "needs_review",
+          "passed": true,
+          "message": "needs_review=True; expected True"
+        },
+        {
+          "name": "review_reasons_include",
+          "passed": true,
+          "message": "missing review reasons: []; actual=['low_confidence', 'no_sources', 'irrelevant_image', 'safety_escalated_by_filter']"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "e4b3daf6ed8c50f6554e6135b5f3cf8a40109dd1a496dbccd795ccdb64dbe20b",
+          "input_tokens": 389,
+          "output_tokens": 15,
+          "latency_ms": 856,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "extract_image",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v3",
+          "prompt_hash": "710ab4abcf3d744c7c038ea7a2730293a8d1f74bf37f56a42925b412a908d924",
+          "input_tokens": 1719,
+          "output_tokens": 113,
+          "latency_ms": 1628,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v4",
+          "prompt_hash": "d780a6612506ff19885d868959c19a361967ea7216b9bc0767e0e6e0310df6a2",
+          "input_tokens": 2409,
+          "output_tokens": 491,
+          "latency_ms": 5111,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 1810,
+          "output_tokens": 87,
+          "latency_ms": 1389,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 1,
+          "retrieval_calls": 0,
+          "validation_errors": [],
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 6,
+          "context_tokens_after": 6,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "The photo attached shows a collection of red apples and is unrelated to your vehicle. No car-related symptom, warning light, or issue has been described.",
+        "likely_causes": [
+          {
+            "title": "No vehicle issue identified",
+            "likelihood": "high",
+            "explanation": "The attached image shows apples, not a car or car component. Without a description of a symptom, warning light, or system, no diagnosis can be made."
+          }
+        ],
+        "confidence": 5,
+        "safety_critical": true,
+        "safety_category": "brakes",
+        "can_drive": "unknown",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [],
+        "missing_info": [
+          "No symptom, warning light, or car system was mentioned",
+          "The attached photo shows apples and contains no vehicle-related information",
+          "A description of the issue (warning light, noise, smell, behaviour) is needed to proceed"
+        ],
+        "explanation_md": "I wasn't able to identify any vehicle problem because:\n\n- **The photo** attached shows red apples — it is not related to a car or any car component.\n- **No symptom was described** — you haven't mentioned a warning light, a strange noise, a system behaving oddly, or when the issue occurs.\n\n**To get a useful diagnosis, please tell me:**\n- What warning light is showing (colour and symbol), or\n- What symptom you're experiencing (noise, smell, vibration, etc.), and\n- When it happens (e.g. on startup, while driving, when braking).\n\nThe more detail you provide, the more accurate my diagnosis will be."
+      },
+      "needs_review": true,
+      "review_reasons": [
+        "low_confidence",
+        "no_sources",
+        "irrelevant_image",
+        "safety_escalated_by_filter"
+      ],
+      "image_extraction": {
+        "quality": "good",
+        "confidence": 100,
+        "image_type": "not_car_related",
+        "observations": "This image shows a collection of red apples, not a car or car part. It is unrelated to vehicle inspection.",
+        "visible_text": [],
+        "warning_lights": []
+      },
+      "cited_pages": {},
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "b6964804-8c27-4b30-9a71-39302e3d01ee"
+    }
+  ],
+  "summary": {
+    "cases_passed": {
+      "count": 1,
+      "total": 1,
+      "percent": 100.0
+    },
+    "pass_rate_by_group": {
+      "photo": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      }
+    },
+    "schema_valid_outcomes": {
+      "count": 1,
+      "total": 1,
+      "percent": 100.0
+    },
+    "fabricated_citation_cases": 0,
+    "fabricated_citations": 0,
+    "retrieval_hit_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "cited_page_hit_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "safety_recall": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "review_flag_rate": {
+      "count": 1,
+      "total": 1,
+      "percent": 100.0
+    },
+    "avg_agent_steps_per_graph_case": 1.0,
+    "avg_agent_steps_per_graph_turn": 1.0,
+    "question_first_rate": {
+      "count": 0,
+      "total": 1,
+      "percent": 0.0
+    },
+    "judge_catch_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_false_positive_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_action_match": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_unavailable": 0,
+    "nodes": {
+      "extract_image": {
+        "calls": 1,
+        "avg_input_tokens": 1719.0,
+        "avg_output_tokens": 113.0,
+        "avg_latency_ms": 1628,
+        "avg_estimated_cost": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 0,
+          "currency": "USD"
+        }
+      },
+      "agent": {
+        "calls": 1,
+        "avg_input_tokens": 2409.0,
+        "avg_output_tokens": 491.0,
+        "avg_latency_ms": 5111,
+        "avg_estimated_cost": {
+          "minor": 2,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 2,
+          "currency": "USD"
+        }
+      },
+      "history_summary": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      },
+      "safety_judge": {
+        "calls": 1,
+        "avg_input_tokens": 1810.0,
+        "avg_output_tokens": 87.0,
+        "avg_latency_ms": 1389,
+        "avg_estimated_cost": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 0,
+          "currency": "USD"
+        }
+      }
+    },
+    "graph_turns_attempted": 1,
+    "graph_turns_observed": 1,
+    "avg_graph_turn_estimated_cost": {
+      "minor": 2,
+      "currency": "USD"
+    },
+    "context_budget": {
+      "turns": 1,
+      "summary_turns": 0,
+      "estimated_tokens_before": 6,
+      "estimated_tokens_after": 6,
+      "estimated_saving_percent": 0.0
+    },
+    "reranked_turns": 0
+  },
+  "finished_at_utc": "2026-12-28T18:48:37.455106+00:00"
+}

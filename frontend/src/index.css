@@ -505,8 +505,6 @@ p { line-height: 1.58; }
 .auth-form h1 + p { margin: 8px 0 0; }
 .auth-footer { margin: 0; text-align: center; }
 .auth-footer a { font-weight: 700; }
-.auth-contact { margin: -14px 0 0; text-align: center; font-size: .88rem; }
-.auth-contact a { font-weight: 700; text-underline-offset: 3px; }
 .loading { padding: 18px 0; color: var(--muted); }
 
 .account-heading { margin-bottom: 20px; }

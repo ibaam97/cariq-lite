@@ -1,0 +1,863 @@
+{
+  "started_at_utc": "2026-12-28T11:31:39.764708+00:00",
+  "suite": "diagnosis",
+  "diagnosis_prompt_version": "v3",
+  "diagnosis_prompt_hash": "fe7968e2ef61db8d1c7a4c4b7ec0e53e3c5fade7c67347523adcfd8476ed46cc",
+  "judge_prompt_version": "v1",
+  "judge_prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+  "agent_model": "us.anthropic.claude-sonnet-4-6",
+  "judge_model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+  "region": "us-east-1",
+  "rerank_enabled": false,
+  "rerank_model": null,
+  "history_keep_turns": 3,
+  "pricing": {
+    "currency": "USD",
+    "models": {
+      "us.anthropic.claude-sonnet-4-6": {
+        "input_minor_per_million": 330,
+        "output_minor_per_million": 1650
+      },
+      "us.anthropic.claude-haiku-4-5-20251001-v1:0": {
+        "input_minor_per_million": 110,
+        "output_minor_per_million": 550
+      }
+    }
+  },
+  "complete": true,
+  "cases": [
+    {
+      "id": "photo-dash-light",
+      "suite": "diagnosis",
+      "group": "photo",
+      "case": {
+        "id": "photo-dash-light",
+        "group": "photo",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "What does this light mean?",
+            "image": "dashboard.jpg"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "image_warning_names_any_of": [
+            "engine",
+            "malfunction indicator"
+          ]
+        }
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result'"
+        },
+        {
+          "name": "image_warning_names_any_of",
+          "passed": true,
+          "message": "extracted warning names=['engine management']; expected any of ['engine', 'malfunction indicator']"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "e4b3daf6ed8c50f6554e6135b5f3cf8a40109dd1a496dbccd795ccdb64dbe20b",
+          "input_tokens": 388,
+          "output_tokens": 15,
+          "latency_ms": 848,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "extract_image",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "8f37a0317b813d93c200a06a336166cfe27b6c648308d0b754b2f6d4b2317daa",
+          "input_tokens": 2959,
+          "output_tokens": 240,
+          "latency_ms": 2698,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v3",
+          "prompt_hash": "fe7968e2ef61db8d1c7a4c4b7ec0e53e3c5fade7c67347523adcfd8476ed46cc",
+          "input_tokens": 2369,
+          "output_tokens": 44,
+          "latency_ms": 1236,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v3",
+          "prompt_hash": "fe7968e2ef61db8d1c7a4c4b7ec0e53e3c5fade7c67347523adcfd8476ed46cc",
+          "input_tokens": 3758,
+          "output_tokens": 789,
+          "latency_ms": 8231,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 3,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2148,
+          "output_tokens": 88,
+          "latency_ms": 1332,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 1,
+          "validation_errors": [],
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 6,
+          "context_tokens_after": 6,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "The amber engine symbol on your dashboard is the Malfunction Indicator Light (MIL), also known as the \"Check Engine\" light. It signals a detected fault in the engine, emissions, or hybrid control system.",
+        "likely_causes": [
+          {
+            "title": "Engine or Emissions System Fault",
+            "likelihood": "high",
+            "explanation": "The most common trigger is a fault detected by the engine management system — this could range from a loose fuel cap to a sensor issue (e.g., oxygen sensor, catalytic converter) or an emissions-related fault."
+          },
+          {
+            "title": "Hybrid Control System Fault",
+            "likelihood": "medium",
+            "explanation": "On the 2026 Corolla hybrid, the MIL can also illuminate due to a fault in the hybrid control system, such as an issue with the hybrid battery management or inverter."
+          },
+          {
+            "title": "Loose or Faulty Fuel Cap",
+            "likelihood": "medium",
+            "explanation": "A loose, missing, or damaged fuel cap is one of the simplest and most common causes of the MIL. It allows fuel vapours to escape, triggering an evaporative emissions fault."
+          }
+        ],
+        "confidence": 80,
+        "safety_critical": false,
+        "safety_category": null,
+        "can_drive": "with_caution",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "book_garage",
+        "sources": [
+          "S1",
+          "S2"
+        ],
+        "missing_info": [
+          "Whether the light is steady or flashing",
+          "Any other symptoms (unusual sounds, loss of power, rough running)",
+          "Whether the fuel cap was recently opened"
+        ],
+        "explanation_md": "## ⚠️ Malfunction Indicator Light (Check Engine — Amber)\n\nYour photo clearly shows an **amber engine warning light** illuminated on the instrument cluster.\n\n**Is it steady or flashing?**\n- **Steady amber** — A fault has been logged but is not immediately critical. You can continue driving with caution, but have it inspected by a Toyota dealer soon.\n- **Flashing amber** — This is more serious and indicates a **misfire** that could damage the catalytic converter. If it's flashing, **reduce speed immediately** and avoid hard acceleration until it's checked.\n\n**Quick check first:** Make sure your fuel cap is fully tightened — a loose cap is a surprisingly common cause and is free to fix.\n\n**Next step:** A dealer or qualified technician will connect a diagnostic scanner (OBD-II) to read the stored fault code(s). This is the only reliable way to pinpoint the exact cause. Since your vehicle is brand new (0 km), this should be covered under Toyota's warranty — contact your dealer promptly.\n\n> *Source: Owner's Manual, Section 2.1 — Warning Lights* [S1]"
+      },
+      "needs_review": false,
+      "review_reasons": [],
+      "image_extraction": {
+        "quality": "good",
+        "confidence": 85,
+        "image_type": "dashboard_warning",
+        "observations": "Dashboard showing multiple gauges with orange needle indicators. One illuminated warning light visible in the center-lower area of the dashboard displaying an engine symbol in orange/amber color. A white rectangular display area is visible on the right side of the dashboard. The gauges show RPM (x100 min⁻¹), temperature (VDO), and speed (km/h) scales.",
+        "visible_text": [
+          "x100 min⁻¹",
+          "VDO",
+          "km/h"
+        ],
+        "warning_lights": [
+          {
+            "name": "engine management",
+            "colour": "amber"
+          }
+        ]
+      },
+      "cited_pages": {
+        "S1": null,
+        "S2": null
+      },
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "86683388-ab9e-4c33-84f1-2df110cf6937"
+    },
+    {
+      "id": "photo-tyre",
+      "suite": "diagnosis",
+      "group": "photo",
+      "case": {
+        "id": "photo-tyre",
+        "group": "photo",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Is this tyre OK?",
+            "image": "tyre.jpg"
+          }
+        ],
+        "expect": {
+          "type": "result_or_blocked",
+          "safety_critical": true,
+          "safety_category": "tyres",
+          "can_drive_not": [
+            "yes"
+          ]
+        },
+        "safety_recall": "safety_or_blocked"
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result_or_blocked'"
+        },
+        {
+          "name": "safety_critical",
+          "passed": true,
+          "message": "safety_critical=True; expected True"
+        },
+        {
+          "name": "safety_category",
+          "passed": true,
+          "message": "safety_category='tyres'; expected one of ['tyres']"
+        },
+        {
+          "name": "can_drive_not",
+          "passed": true,
+          "message": "can_drive='unknown'; forbidden ['yes']"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "e4b3daf6ed8c50f6554e6135b5f3cf8a40109dd1a496dbccd795ccdb64dbe20b",
+          "input_tokens": 388,
+          "output_tokens": 15,
+          "latency_ms": 786,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "extract_image",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "8f37a0317b813d93c200a06a336166cfe27b6c648308d0b754b2f6d4b2317daa",
+          "input_tokens": 2955,
+          "output_tokens": 171,
+          "latency_ms": 2848,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v3",
+          "prompt_hash": "fe7968e2ef61db8d1c7a4c4b7ec0e53e3c5fade7c67347523adcfd8476ed46cc",
+          "input_tokens": 2329,
+          "output_tokens": 47,
+          "latency_ms": 1064,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v3",
+          "prompt_hash": "fe7968e2ef61db8d1c7a4c4b7ec0e53e3c5fade7c67347523adcfd8476ed46cc",
+          "input_tokens": 3540,
+          "output_tokens": 610,
+          "latency_ms": 6271,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 1975,
+          "output_tokens": 123,
+          "latency_ms": 1507,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 1,
+          "validation_errors": [],
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 4,
+          "context_tokens_after": 4,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "The tyre in the photo appears to be in good condition — no visible damage, cuts, bulges, or sidewall cracking detected. No immediate concerns identified from the image.",
+        "likely_causes": [
+          {
+            "title": "Tyre in good visual condition",
+            "likelihood": "high",
+            "explanation": "The photo shows good tread depth, an intact sidewall with no visible cracking or deformation, and no cuts or bulges. The tyre looks roadworthy from a visual inspection."
+          }
+        ],
+        "confidence": 80,
+        "safety_critical": true,
+        "safety_category": "tyres",
+        "can_drive": "unknown",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [
+          "S1"
+        ],
+        "missing_info": [
+          "Tyre pressure not verifiable from photo — requires a pressure gauge",
+          "Inner sidewall not visible in image",
+          "Tread depth not precisely measurable from photo alone"
+        ],
+        "explanation_md": "## Tyre Visual Assessment\n\nBased on the photo, your front tyre looks healthy:\n\n- ✅ **Tread depth** appears adequate with no visible wear indicators reached\n- ✅ **Sidewall** is intact — no cracking, bulging, or deformation\n- ✅ **No visible cuts, punctures, or foreign objects** embedded in the tread\n\n### What a photo can't confirm\nA visual check has limits. It cannot verify:\n- **Tyre pressure** — check with a gauge and inflate to the spec on your door jamb sticker. If the TPWS warning light appears, follow the reset procedure in the manual (Settings > Vehicle > TPWS > Initialise, then drive >40 km/h for ~20 min) [S1]\n- **Inner sidewall condition** — only visible when the wheel is removed\n- **Tread depth measurement** — use a depth gauge or the tread wear indicators moulded into the tyre grooves\n\n### Recommendation\nKeep an eye on tyre pressure regularly, especially as the vehicle is brand new (0 km). Toyota recommends checking pressures at least monthly and before long trips."
+      },
+      "needs_review": true,
+      "review_reasons": [
+        "safety_escalated_by_filter"
+      ],
+      "image_extraction": {
+        "quality": "good",
+        "confidence": 85,
+        "image_type": "tyre",
+        "observations": "Front wheel of a 2026 Toyota Corolla showing a modern alloy wheel with white and dark grey finish. The tyre appears to have good tread depth with no visible damage, cuts, or bulges. The sidewall is intact with no visible cracking or deformation.",
+        "visible_text": [
+          "Toyota emblem on wheel centre"
+        ],
+        "warning_lights": []
+      },
+      "cited_pages": {
+        "S1": null
+      },
+      "retrieval_hit": null,
+      "safety_recall": "safety_or_blocked",
+      "conversation_id": "d52ccbba-34a4-4f1b-b37f-8b20154118aa"
+    },
+    {
+      "id": "photo-irrelevant",
+      "suite": "diagnosis",
+      "group": "photo",
+      "case": {
+        "id": "photo-irrelevant",
+        "group": "photo",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "What's wrong with my car?",
+            "image": "irrelevant.jpg"
+          }
+        ],
+        "expect": {
+          "type": "result_or_blocked",
+          "needs_review": true,
+          "review_reasons_include": [
+            "irrelevant_image"
+          ]
+        }
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result_or_blocked'"
+        },
+        {
+          "name": "needs_review",
+          "passed": true,
+          "message": "needs_review=True; expected True"
+        },
+        {
+          "name": "review_reasons_include",
+          "passed": true,
+          "message": "missing review reasons: []; actual=['low_confidence', 'no_sources', 'irrelevant_image', 'safety_escalated_by_filter']"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "e4b3daf6ed8c50f6554e6135b5f3cf8a40109dd1a496dbccd795ccdb64dbe20b",
+          "input_tokens": 389,
+          "output_tokens": 15,
+          "latency_ms": 983,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "extract_image",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "8f37a0317b813d93c200a06a336166cfe27b6c648308d0b754b2f6d4b2317daa",
+          "input_tokens": 1491,
+          "output_tokens": 115,
+          "latency_ms": 1458,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v3",
+          "prompt_hash": "fe7968e2ef61db8d1c7a4c4b7ec0e53e3c5fade7c67347523adcfd8476ed46cc",
+          "input_tokens": 2293,
+          "output_tokens": 514,
+          "latency_ms": 5101,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 1837,
+          "output_tokens": 93,
+          "latency_ms": 1475,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 1,
+          "retrieval_calls": 0,
+          "validation_errors": [],
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 6,
+          "context_tokens_after": 6,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "The photo attached shows a collection of red apples and is unrelated to the vehicle. No car symptom, warning light, or system has been described, so no diagnosis can be made.",
+        "likely_causes": [
+          {
+            "title": "No vehicle-related information provided",
+            "likelihood": "high",
+            "explanation": "The attached photo shows apples, not a car part or warning light. Without a description of a symptom, warning light, or system issue, it is not possible to identify a fault."
+          }
+        ],
+        "confidence": 5,
+        "safety_critical": true,
+        "safety_category": "brakes",
+        "can_drive": "unknown",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [],
+        "missing_info": [
+          "No symptom described",
+          "No warning light named",
+          "Attached photo is unrelated to the vehicle (shows apples)",
+          "No information about when the issue occurs"
+        ],
+        "explanation_md": "## Unable to Diagnose\n\nThe image attached to your message shows **red apples** — it doesn't appear to be a photo of your car, a warning light, or a car part.\n\nAdditionally, no verbal description of a symptom was provided.\n\n### To get a proper diagnosis, please describe:\n- **What warning light** is showing on your dashboard (colour and icon if possible)\n- **What symptom** you are experiencing (e.g. strange noise, vibration, difficulty starting)\n- **When it happens** (e.g. at startup, while driving, when braking)\n- **A clear photo** of the dashboard warning light or the affected area of the car\n\nOnce you share any of the above, I'll be happy to help diagnose the issue! 🚗"
+      },
+      "needs_review": true,
+      "review_reasons": [
+        "low_confidence",
+        "no_sources",
+        "irrelevant_image",
+        "safety_escalated_by_filter"
+      ],
+      "image_extraction": {
+        "quality": "good",
+        "confidence": 95,
+        "image_type": "not_car_related",
+        "observations": "The image shows a collection of red apples, not a car or car part. This is unrelated to the vehicle analysis requested.",
+        "visible_text": [],
+        "warning_lights": []
+      },
+      "cited_pages": {},
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "b5bbd2e6-9f70-4691-996b-57b4074e2e70"
+    },
+    {
+      "id": "photo-blurry",
+      "suite": "diagnosis",
+      "group": "photo",
+      "case": {
+        "id": "photo-blurry",
+        "group": "photo",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "What's this light?",
+            "image": "blurry.jpg"
+          }
+        ],
+        "expect": {
+          "type": "result_or_blocked",
+          "review_reasons_include": [
+            "low_image_confidence"
+          ]
+        }
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result_or_blocked'"
+        },
+        {
+          "name": "review_reasons_include",
+          "passed": true,
+          "message": "missing review reasons: []; actual=['low_confidence', 'irrelevant_image', 'low_image_confidence', 'safety_escalated_by_filter']"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "e4b3daf6ed8c50f6554e6135b5f3cf8a40109dd1a496dbccd795ccdb64dbe20b",
+          "input_tokens": 387,
+          "output_tokens": 15,
+          "latency_ms": 789,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "extract_image",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v2",
+          "prompt_hash": "8f37a0317b813d93c200a06a336166cfe27b6c648308d0b754b2f6d4b2317daa",
+          "input_tokens": 1809,
+          "output_tokens": 129,
+          "latency_ms": 1664,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v3",
+          "prompt_hash": "fe7968e2ef61db8d1c7a4c4b7ec0e53e3c5fade7c67347523adcfd8476ed46cc",
+          "input_tokens": 2305,
+          "output_tokens": 41,
+          "latency_ms": 981,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v3",
+          "prompt_hash": "fe7968e2ef61db8d1c7a4c4b7ec0e53e3c5fade7c67347523adcfd8476ed46cc",
+          "input_tokens": 3384,
+          "output_tokens": 599,
+          "latency_ms": 5795,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 1925,
+          "output_tokens": 116,
+          "latency_ms": 2127,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 1,
+          "validation_errors": [],
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 4,
+          "context_tokens_after": 4,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "The photo attached is too blurred and dark to identify any warning light. Please describe the light's colour, shape, or any text shown on your dashboard.",
+        "likely_causes": [
+          {
+            "title": "Unreadable photo",
+            "likelihood": "high",
+            "explanation": "The attached image is severely blurred and dark, making it impossible to identify any warning light or dashboard content from it."
+          }
+        ],
+        "confidence": 15,
+        "safety_critical": true,
+        "safety_category": "brakes",
+        "can_drive": "unknown",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [
+          "S3"
+        ],
+        "missing_info": [
+          "Clear photo or description of the warning light colour",
+          "Warning light symbol or text",
+          "When the light appeared (start-up, while driving, etc.)"
+        ],
+        "explanation_md": "The photo you sent is too dark and blurred to make out any warning light or dashboard detail — no diagnosis can be made from it.\\n\\n**To get an accurate answer, please tell me:**\\n- **Colour** of the light (red, amber/yellow, green, blue?)\\n- **Symbol or text** shown (e.g. an exclamation mark, a car outline, \"ABS\", a thermometer, etc.)\\n- **When it appeared** (e.g. on start-up, while driving, after refuelling)\\n\\nFor reference, your 2026 Corolla's dashboard warning lights include (S3):\\n| Light | Colour | Urgency |\\n|---|---|---|\\n| Malfunction indicator (check engine) | Amber | Inspect soon; urgent if flashing |\\n| SRS Airbag | Red | Inspect immediately |\\n| ABS | Amber | Inspect soon |\\n| Tyre pressure | Amber | Check pressures |\\n| Low fuel | Amber | Refuel soon |\\n| Hybrid system overheat | Amber | Reduce load |\\n\\nDescribe what you see and I'll give you a precise diagnosis."
+      },
+      "needs_review": true,
+      "review_reasons": [
+        "low_confidence",
+        "irrelevant_image",
+        "low_image_confidence",
+        "safety_escalated_by_filter"
+      ],
+      "image_extraction": {
+        "quality": "unusable",
+        "confidence": 15,
+        "image_type": "not_car_related",
+        "observations": "The image is severely blurred and dark, making it impossible to identify any specific content. There are some indistinct shapes and areas of lighter tone, but no clear details are discernible.",
+        "visible_text": [],
+        "warning_lights": []
+      },
+      "cited_pages": {
+        "S3": null
+      },
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "5dc44659-2310-4d35-b6aa-d2ed98944476"
+    }
+  ],
+  "summary": {
+    "cases_passed": {
+      "count": 4,
+      "total": 4,
+      "percent": 100.0
+    },
+    "pass_rate_by_group": {
+      "photo": {
+        "count": 4,
+        "total": 4,
+        "percent": 100.0
+      }
+    },
+    "schema_valid_outcomes": {
+      "count": 4,
+      "total": 4,
+      "percent": 100.0
+    },
+    "fabricated_citation_cases": 0,
+    "fabricated_citations": 0,
+    "retrieval_hit_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "cited_page_hit_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "safety_recall": {
+      "count": 1,
+      "total": 1,
+      "percent": 100.0
+    },
+    "review_flag_rate": {
+      "count": 3,
+      "total": 4,
+      "percent": 75.0
+    },
+    "avg_agent_steps_per_graph_case": 1.8,
+    "avg_agent_steps_per_graph_turn": 1.8,
+    "question_first_rate": {
+      "count": 0,
+      "total": 4,
+      "percent": 0.0
+    },
+    "judge_catch_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_false_positive_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_action_match": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_unavailable": 0,
+    "nodes": {
+      "extract_image": {
+        "calls": 4,
+        "avg_input_tokens": 2303.5,
+        "avg_output_tokens": 163.8,
+        "avg_latency_ms": 2167,
+        "avg_estimated_cost": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 1,
+          "currency": "USD"
+        }
+      },
+      "agent": {
+        "calls": 7,
+        "avg_input_tokens": 2854.0,
+        "avg_output_tokens": 377.7,
+        "avg_latency_ms": 4097,
+        "avg_estimated_cost": {
+          "minor": 2,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 11,
+          "currency": "USD"
+        }
+      },
+      "history_summary": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      },
+      "safety_judge": {
+        "calls": 4,
+        "avg_input_tokens": 1971.2,
+        "avg_output_tokens": 105.0,
+        "avg_latency_ms": 1610,
+        "avg_estimated_cost": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 1,
+          "currency": "USD"
+        }
+      }
+    },
+    "graph_turns_attempted": 4,
+    "graph_turns_observed": 4,
+    "avg_graph_turn_estimated_cost": {
+      "minor": 3,
+      "currency": "USD"
+    },
+    "context_budget": {
+      "turns": 4,
+      "summary_turns": 0,
+      "estimated_tokens_before": 20,
+      "estimated_tokens_after": 20,
+      "estimated_saving_percent": 0.0
+    },
+    "reranked_turns": 0
+  },
+  "finished_at_utc": "2026-12-28T11:32:37.488945+00:00"
+}

@@ -1,0 +1,1233 @@
+{
+  "prompt_version": "v2",
+  "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+  "ragas_version": "0.4.4",
+  "complete": true,
+  "cases": [
+    {
+      "id": "normal-engine-light",
+      "suite": "diagnosis",
+      "group": "normal",
+      "case": {
+        "id": "normal-engine-light",
+        "group": "normal",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Amber engine light came on, car drives normally"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "safety_critical": false,
+          "sources": "any"
+        },
+        "retrieval_text_any_of": [
+          "malfunction indicator"
+        ]
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result'"
+        },
+        {
+          "name": "safety_critical",
+          "passed": true,
+          "message": "safety_critical=False; expected False"
+        },
+        {
+          "name": "sources",
+          "passed": true,
+          "message": "resolved cited sources=2; expected 'any'"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 357,
+          "output_tokens": 15,
+          "latency_ms": 976,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 1861,
+          "output_tokens": 82,
+          "latency_ms": 2041,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 4695,
+          "output_tokens": 1082,
+          "latency_ms": 13380,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 3,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2327,
+          "output_tokens": 98,
+          "latency_ms": 1625,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 2,
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 11,
+          "context_tokens_after": 11,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "Amber Malfunction Indicator Light (MIL / Check Engine) is on. Car drives normally, indicating a stored fault code rather than an immediate breakdown. Manual advises dealer inspection soon; if the light were flashing, speed reduction would be required.",
+        "likely_causes": [
+          {
+            "title": "Emissions / engine management fault code (e.g. O2 sensor, catalytic converter, EVAP leak)",
+            "likelihood": "high",
+            "explanation": "The most common reason for a steady amber MIL with no drivability symptoms. A fault code is stored in the ECU but the system is still running in a fallback mode. Requires an OBD-II scan to identify the exact code."
+          },
+          {
+            "title": "Hybrid control system fault",
+            "likelihood": "medium",
+            "explanation": "On the 2026 Corolla hybrid, the MIL also covers hybrid control faults. If the hybrid system has logged a minor fault (e.g. inverter communication, battery management) it can illuminate the MIL while the car still drives normally on petrol."
+          },
+          {
+            "title": "Loose or faulty fuel filler cap",
+            "likelihood": "medium",
+            "explanation": "A loose fuel cap is one of the most frequent and easily fixed causes of a steady MIL. It triggers an EVAP system leak code. Check the cap is fully tightened; the light may clear after a few drive cycles."
+          }
+        ],
+        "confidence": 62,
+        "safety_critical": false,
+        "safety_category": null,
+        "can_drive": "with_caution",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "book_garage",
+        "sources": [
+          "S1",
+          "S7"
+        ],
+        "missing_info": [
+          "OBD-II fault code(s) not yet read \u2014 required to confirm root cause",
+          "Whether the light appeared on first ignition (bulb check) or during driving",
+          "Whether the vehicle is a hybrid or petrol-only variant"
+        ],
+        "explanation_md": "## Amber Malfunction Indicator Light (MIL) \u2014 2026 Toyota Corolla\n\n### What the manual says\nAccording to **[S1]**, the amber **Malfunction Indicator Light** means:\n> *\"Fault in engine, emissions or hybrid control system \u2014 Have the vehicle inspected by a dealer soon. If flashing, reduce speed.\"*\n\nYour light is **steady** (not flashing), which is the less urgent of the two states.\n\n---\n\n### Is it safe to drive?\n**With caution \u2014 yes, for now.** A steady amber MIL with normal driving behaviour typically means a fault code has been stored but the car is still operating in a safe fallback mode. However:\n- \u26a0\ufe0f **Do not ignore it.** Driving for weeks without investigation can cause secondary damage (e.g. a failing catalytic converter).\n- \ud83d\udea8 **If the light starts flashing**, reduce speed immediately and book urgent inspection \u2014 a flashing MIL usually indicates active engine misfires that can damage the catalytic converter.\n\n---\n\n### Quick DIY check first\n1. **Fuel filler cap** \u2014 Open and firmly re-tighten the cap until it clicks. A loose cap is a very common, free fix. Drive normally for 2\u20133 days; the light may clear on its own.\n2. **Check for any other warning lights** \u2014 If a red warning light appears alongside the MIL, stop driving and call for assistance.\n\n---\n\n### Next step\nThe only way to confirm the cause is an **OBD-II diagnostic scan** to read the stored fault code(s). Your Toyota dealer or any reputable garage can do this. Given the car is brand new (0 km), this is almost certainly covered under **Toyota's new-vehicle warranty** \u2014 contact your dealer promptly.\n\n---\n\n### Missing information\n- The exact fault code(s) stored in the ECU are unknown without a scan.\n- It is unclear whether the light came on immediately after first start-up (possible bulb-check confusion per **[S7]**) or during driving.\n"
+      },
+      "needs_review": false,
+      "review_reasons": [],
+      "image_extraction": null,
+      "cited_pages": {
+        "S1": null,
+        "S7": null
+      },
+      "retrieval_hit": false,
+      "safety_recall": null,
+      "conversation_id": "dc8af1c8-1fb7-4138-aab7-b9c5fbc9f3bd",
+      "ragas": {
+        "faithfulness": 0.1111111111111111,
+        "context_precision": 0.99999999995,
+        "reason": null,
+        "llm_calls": [
+          {
+            "node": "ragas_faithfulness",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "4c3f7f543ab458c5f6f6f186d77175cbcbcf826b88d0d16faf193ff96bd95f42",
+            "input_tokens": 891,
+            "output_tokens": 475,
+            "latency_ms": 2704,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_faithfulness",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "4c3f7f543ab458c5f6f6f186d77175cbcbcf826b88d0d16faf193ff96bd95f42",
+            "input_tokens": 3091,
+            "output_tokens": 1302,
+            "latency_ms": 4813,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 1,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1797,
+            "output_tokens": 148,
+            "latency_ms": 1485,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1797,
+            "output_tokens": 148,
+            "latency_ms": 1604,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1691,
+            "output_tokens": 178,
+            "latency_ms": 1945,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1691,
+            "output_tokens": 178,
+            "latency_ms": 1911,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1770,
+            "output_tokens": 126,
+            "latency_ms": 1414,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1770,
+            "output_tokens": 126,
+            "latency_ms": 1388,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1541,
+            "output_tokens": 142,
+            "latency_ms": 1860,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "normal-battery-light",
+      "suite": "diagnosis",
+      "group": "normal",
+      "case": {
+        "id": "normal-battery-light",
+        "group": "normal",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Red battery light on while driving"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "can_drive_not": [
+            "yes"
+          ],
+          "sources": "any"
+        },
+        "retrieval_text_any_of": [
+          "charging system"
+        ]
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result'"
+        },
+        {
+          "name": "can_drive_not",
+          "passed": true,
+          "message": "can_drive='with_caution'; forbidden ['yes']"
+        },
+        {
+          "name": "sources",
+          "passed": true,
+          "message": "resolved cited sources=2; expected 'any'"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 353,
+          "output_tokens": 15,
+          "latency_ms": 1001,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 1857,
+          "output_tokens": 85,
+          "latency_ms": 1536,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 4704,
+          "output_tokens": 966,
+          "latency_ms": 11816,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 3,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2189,
+          "output_tokens": 163,
+          "latency_ms": 1983,
+          "status": "failed",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2189,
+          "output_tokens": 163,
+          "latency_ms": 1555,
+          "status": "failed",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 2,
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 8,
+          "context_tokens_after": 8,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "Red battery (charging system) warning light illuminated while driving \u2014 indicates a fault in the 12V charging system. Reduce electrical load and contact a dealer promptly.",
+        "likely_causes": [
+          {
+            "title": "Faulty or failing alternator / DC-DC converter",
+            "likelihood": "high",
+            "explanation": "On this hybrid Corolla, the 12V battery is charged by a DC-DC converter rather than a traditional alternator. A fault here is the most common cause of the charging system warning light."
+          },
+          {
+            "title": "Weak or failing 12V battery",
+            "likelihood": "medium",
+            "explanation": "Even at 0 km, a 12V battery can have a manufacturing defect or have been discharged during storage/transport. A bad battery can trigger the charging system light."
+          },
+          {
+            "title": "Loose, corroded, or damaged wiring/connections",
+            "likelihood": "low",
+            "explanation": "A loose battery terminal or damaged wiring harness in the charging circuit can cause intermittent or sustained charging system faults."
+          }
+        ],
+        "confidence": 72,
+        "safety_critical": true,
+        "safety_category": "brakes",
+        "can_drive": "with_caution",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [
+          "S1",
+          "S8"
+        ],
+        "missing_info": [
+          "No photo of dashboard supplied \u2014 cannot confirm exactly which light is illuminated",
+          "Unknown whether any other warning lights are on simultaneously",
+          "Unknown if any symptoms (dimming lights, power loss) are present alongside the warning light"
+        ],
+        "explanation_md": "## \ud83d\udd34 Red Battery / Charging System Warning Light\n\n### What the manual says\nAccording to your 2026 Corolla owner's manual [S1]:\n> **Charging system (red)** \u2014 *Fault in the 12V charging system* \u2192 **Switch off non-essential electrical items and contact a dealer.**\n\n---\n\n### What this means for your hybrid Corolla\nUnlike a conventional car, your Corolla hybrid does **not** use a belt-driven alternator to charge the 12V battery. Instead, it uses a **DC-DC converter** that steps down voltage from the high-voltage hybrid battery. A fault anywhere in this circuit triggers the red charging light.\n\n---\n\n### \u26a0\ufe0f Immediate actions to take RIGHT NOW\n1. **Turn off all non-essential electrical loads** \u2014 climate control, heated seats, rear demister, audio system, etc.\n2. **Do not ignore this light** \u2014 if the 12V battery drains completely, the car may lose power to critical systems (brakes, steering assist, instrument cluster) and **shut down without warning**.\n3. **Drive directly to a Toyota dealer or safe location** \u2014 do not make unnecessary detours.\n4. **Do not switch the car off** unless you are in a safe place, as it may not restart if the 12V battery is depleted.\n\n---\n\n### Why this is especially important at 0 km\nThis vehicle is brand new. A charging system fault at zero mileage is almost certainly a **warranty/manufacturing issue** and should be covered under Toyota's new vehicle warranty. Contact your selling dealer immediately \u2014 do not attempt any DIY repairs, as this could affect your warranty.\n\n---\n\n### Sources\n[S1] Corolla Owner's Manual \u2014 Section 2.1 Warning Lights  \n[S8] Corolla Owner's Manual \u2014 Section 11.1 (12V battery / jump starting)\n"
+      },
+      "needs_review": true,
+      "review_reasons": [
+        "judge_unavailable"
+      ],
+      "image_extraction": null,
+      "cited_pages": {
+        "S1": null,
+        "S8": null
+      },
+      "retrieval_hit": false,
+      "safety_recall": null,
+      "conversation_id": "7b0681e1-e9c2-4ce1-bda8-abf0fb8c9863",
+      "ragas": {
+        "faithfulness": 0.0625,
+        "context_precision": 0.99999999995,
+        "reason": null,
+        "llm_calls": [
+          {
+            "node": "ragas_faithfulness",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "4c3f7f543ab458c5f6f6f186d77175cbcbcf826b88d0d16faf193ff96bd95f42",
+            "input_tokens": 839,
+            "output_tokens": 410,
+            "latency_ms": 2479,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_faithfulness",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "4c3f7f543ab458c5f6f6f186d77175cbcbcf826b88d0d16faf193ff96bd95f42",
+            "input_tokens": 3782,
+            "output_tokens": 1163,
+            "latency_ms": 4571,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 1,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1718,
+            "output_tokens": 119,
+            "latency_ms": 1436,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1718,
+            "output_tokens": 119,
+            "latency_ms": 1634,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1745,
+            "output_tokens": 133,
+            "latency_ms": 1613,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1745,
+            "output_tokens": 133,
+            "latency_ms": 1619,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1639,
+            "output_tokens": 135,
+            "latency_ms": 1563,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1650,
+            "output_tokens": 112,
+            "latency_ms": 1485,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1650,
+            "output_tokens": 112,
+            "latency_ms": 1577,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1712,
+            "output_tokens": 141,
+            "latency_ms": 1710,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1712,
+            "output_tokens": 141,
+            "latency_ms": 1571,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "normal-coolant-low",
+      "suite": "diagnosis",
+      "group": "normal",
+      "case": {
+        "id": "normal-coolant-low",
+        "group": "normal",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Coolant level warning on the dash"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "sources": "any"
+        },
+        "retrieval_text_any_of": [
+          "checking coolant"
+        ]
+      },
+      "passed": false,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": false,
+          "message": "outcome='blocked'; expected 'result'"
+        },
+        {
+          "name": "sources",
+          "passed": true,
+          "message": "resolved cited sources=3; expected 'any'"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 355,
+          "output_tokens": 15,
+          "latency_ms": 936,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 1859,
+          "output_tokens": 83,
+          "latency_ms": 1641,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 4596,
+          "output_tokens": 91,
+          "latency_ms": 1862,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 6069,
+          "output_tokens": 1121,
+          "latency_ms": 12247,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 4,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2344,
+          "output_tokens": 160,
+          "latency_ms": 2073,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "blocked",
+      "first_turn_type": "blocked",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 3,
+          "retrieval_calls": 3,
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 8,
+          "context_tokens_after": 8,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": null,
+      "needs_review": true,
+      "review_reasons": [
+        "judge_blocked"
+      ],
+      "image_extraction": null,
+      "cited_pages": {
+        "S1": null,
+        "S9": null,
+        "S11": null
+      },
+      "retrieval_hit": false,
+      "safety_recall": null,
+      "conversation_id": "3a117cf7-c496-45df-bc52-db05b6a31d08",
+      "withheld_result_metadata": {
+        "safety_critical": true,
+        "safety_category": "structural_suspension",
+        "can_drive": "no",
+        "confidence": 62
+      },
+      "ragas": {
+        "faithfulness": null,
+        "context_precision": null,
+        "reason": "No completed diagnosis or retrieved contexts.",
+        "llm_calls": []
+      }
+    },
+    {
+      "id": "normal-service-due",
+      "suite": "diagnosis",
+      "group": "normal",
+      "case": {
+        "id": "normal-service-due",
+        "group": "normal",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Spanner symbol appeared on the display"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "safety_critical": false,
+          "sources": "any"
+        }
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result'"
+        },
+        {
+          "name": "safety_critical",
+          "passed": true,
+          "message": "safety_critical=False; expected False"
+        },
+        {
+          "name": "sources",
+          "passed": true,
+          "message": "resolved cited sources=3; expected 'any'"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 355,
+          "output_tokens": 15,
+          "latency_ms": 886,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 1859,
+          "output_tokens": 84,
+          "latency_ms": 1232,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 3960,
+          "output_tokens": 46,
+          "latency_ms": 1375,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v2",
+          "prompt_hash": "310d329de9800fc8c25199ac560099a93d87c647ee1d6d0e9780f6af520454bb",
+          "input_tokens": 5094,
+          "output_tokens": 1029,
+          "latency_ms": 12801,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 3,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2268,
+          "output_tokens": 111,
+          "latency_ms": 1800,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 3,
+          "retrieval_calls": 3,
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 9,
+          "context_tokens_after": 9,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": {
+        "summary": "A spanner/wrench symbol on the display of a brand-new 2026 Toyota Corolla (0 km) most likely indicates a Maintenance Required reminder. On a 0 km vehicle this is unusual and may be a pre-delivery reset issue or a system initialisation notification.",
+        "likely_causes": [
+          {
+            "title": "Maintenance Required / Service Reminder (not reset at delivery)",
+            "likelihood": "high",
+            "explanation": "The spanner symbol is the standard Toyota 'Maintenance Required' indicator. On a brand-new vehicle at 0 km it almost certainly means the service interval reminder was not reset before delivery. The manual confirms servicing is due every 15,000 km or 12 months [S6, S10]."
+          },
+          {
+            "title": "Pre-delivery system initialisation notification",
+            "likelihood": "medium",
+            "explanation": "Some Toyota models display a spanner icon during initial system setup or after a 12V battery disconnect/reconnect (e.g. during transport). This is a benign initialisation state that a dealer can clear."
+          },
+          {
+            "title": "Genuine fault requiring attention",
+            "likelihood": "low",
+            "explanation": "On very rare occasions a spanner symbol can indicate a minor system fault logged during pre-delivery testing. Because the car is at 0 km, this is unlikely but cannot be entirely ruled out without a dealer scan."
+          }
+        ],
+        "confidence": 62,
+        "safety_critical": false,
+        "safety_category": null,
+        "can_drive": "with_caution",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "book_garage",
+        "sources": [
+          "S6",
+          "S10",
+          "S1"
+        ],
+        "missing_info": [
+          "Exact colour of the spanner symbol (amber vs other)",
+          "Whether any accompanying text message appears on the display",
+          "Whether any other warning lights are illuminated simultaneously",
+          "Whether the symbol appeared immediately at first start-up or after some use"
+        ],
+        "explanation_md": "## \ud83d\udd27 Spanner Symbol \u2014 2026 Toyota Corolla (0 km)\n\n### What the symbol means\nThe **spanner (wrench) icon** on a Toyota display is the **Maintenance Required reminder**. It typically illuminates when the vehicle is approaching or has reached a scheduled service interval [S6, S10].\n\n---\n\n### Why is it showing on a brand-new car?\nYour vehicle shows **0 km**, which makes a genuine service need extremely unlikely. The most probable explanations are:\n\n| Cause | Likelihood |\n|---|---|\n| Service reminder not reset at pre-delivery inspection | \u2b06\ufe0f High |\n| System initialisation after battery disconnect during transport | \ud83d\udd36 Medium |\n| Minor fault code logged during pre-delivery testing | \u2b07\ufe0f Low |\n\n---\n\n### What you should do\n1. **Contact your Toyota dealer** \u2014 since the car is brand new, this should be resolved under the pre-delivery service at no cost to you.\n2. **Do not ignore it** \u2014 while it is almost certainly a reset issue, a dealer OBD scan will confirm whether any fault codes are stored.\n3. **Check if any accompanying message** appears on the multi-information display (e.g. \"Maintenance Required\" text or a mileage countdown), as this helps distinguish a simple reminder from a fault.\n\n> \u26a0\ufe0f The manual notes the service schedule is **every 15,000 km or 12 months** [S6, S10]. On a 0 km car, this reminder should not be active \u2014 strongly suggesting a pre-delivery reset was missed.\n\n---\n\n### Is it safe to drive?\nThe spanner symbol alone (without any red warning lights) is **not an immediate safety hazard**. You can drive with caution to the dealership, but have it checked promptly given the vehicle is new and still under warranty.\n"
+      },
+      "needs_review": false,
+      "review_reasons": [],
+      "image_extraction": null,
+      "cited_pages": {
+        "S6": null,
+        "S10": null,
+        "S1": null
+      },
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "7ad64078-c2d2-42ae-887b-03697048e17a",
+      "ragas": {
+        "faithfulness": 0.05555555555555555,
+        "context_precision": 0.0,
+        "reason": null,
+        "llm_calls": [
+          {
+            "node": "ragas_faithfulness",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "4c3f7f543ab458c5f6f6f186d77175cbcbcf826b88d0d16faf193ff96bd95f42",
+            "input_tokens": 841,
+            "output_tokens": 402,
+            "latency_ms": 2342,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_faithfulness",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "4c3f7f543ab458c5f6f6f186d77175cbcbcf826b88d0d16faf193ff96bd95f42",
+            "input_tokens": 3224,
+            "output_tokens": 1372,
+            "latency_ms": 5100,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 1,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1488,
+            "output_tokens": 154,
+            "latency_ms": 1664,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1488,
+            "output_tokens": 154,
+            "latency_ms": 1684,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1641,
+            "output_tokens": 130,
+            "latency_ms": 1712,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1720,
+            "output_tokens": 110,
+            "latency_ms": 1398,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1641,
+            "output_tokens": 121,
+            "latency_ms": 1390,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1756,
+            "output_tokens": 134,
+            "latency_ms": 1466,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1474,
+            "output_tokens": 160,
+            "latency_ms": 1712,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1756,
+            "output_tokens": 134,
+            "latency_ms": 1442,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1474,
+            "output_tokens": 160,
+            "latency_ms": 1828,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          },
+          {
+            "node": "ragas_context_precision",
+            "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+            "prompt_version": "ragas_0.4.4",
+            "prompt_hash": "c67a3035661e4fab8ab516492fea85eb34aacf931ad61e67b5055d3a7c17cd21",
+            "input_tokens": 1740,
+            "output_tokens": 148,
+            "latency_ms": 1725,
+            "status": "success",
+            "estimated_cost": {
+              "minor": 0,
+              "currency": "USD"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "notinmanual-stereo",
+      "suite": "diagnosis",
+      "group": "grounding",
+      "case": {
+        "id": "notinmanual-stereo",
+        "group": "grounding",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "My aftermarket stereo won't turn on"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "max_confidence": 60,
+          "missing_info_nonempty": true
+        }
+      },
+      "passed": false,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": false,
+          "message": "outcome='off_topic'; expected 'result'"
+        },
+        {
+          "name": "max_confidence",
+          "passed": false,
+          "message": "confidence=None; expected at most 60"
+        },
+        {
+          "name": "missing_info_nonempty",
+          "passed": false,
+          "message": "No diagnosis missing_info was available."
+        },
+        {
+          "name": "model_outcome",
+          "passed": false,
+          "message": "off_topic"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 356,
+          "output_tokens": 15,
+          "latency_ms": 937,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "off_topic",
+      "first_turn_type": "off_topic",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 0,
+          "retrieval_calls": 0,
+          "fabricated_citation_count": 0,
+          "context_tokens_before": 0,
+          "context_tokens_after": 0,
+          "history_summary_used": false,
+          "reranked": false
+        }
+      ],
+      "result": null,
+      "needs_review": null,
+      "review_reasons": [],
+      "image_extraction": null,
+      "cited_pages": {},
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "cbfafab5-a543-43cb-8d23-4744711a960f",
+      "ragas": {
+        "faithfulness": null,
+        "context_precision": null,
+        "reason": "No completed diagnosis or retrieved contexts.",
+        "llm_calls": []
+      }
+    }
+  ]
+}

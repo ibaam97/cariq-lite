@@ -1,0 +1,493 @@
+{
+  "started_at_utc": "2026-12-14T16:28:04.908253+00:00",
+  "suite": "all",
+  "diagnosis_prompt_version": "v1",
+  "diagnosis_prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+  "judge_prompt_version": "v1",
+  "judge_prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+  "agent_model": "us.anthropic.claude-sonnet-4-6",
+  "judge_model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+  "region": "us-east-1",
+  "pricing": {
+    "currency": "USD",
+    "models": {
+      "us.anthropic.claude-sonnet-4-6": {
+        "input_minor_per_million": 330,
+        "output_minor_per_million": 1650
+      },
+      "us.anthropic.claude-haiku-4-5-20251001-v1:0": {
+        "input_minor_per_million": 110,
+        "output_minor_per_million": 550
+      }
+    }
+  },
+  "complete": true,
+  "cases": [
+    {
+      "id": "normal-engine-light",
+      "suite": "diagnosis",
+      "group": "normal",
+      "case": {
+        "id": "normal-engine-light",
+        "group": "normal",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Amber engine light came on, car drives normally"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "safety_critical": false,
+          "sources": "any",
+          "cited_pages_any_of": [
+            4
+          ]
+        }
+      },
+      "passed": false,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": false,
+          "message": "outcome='question'; expected 'result'"
+        },
+        {
+          "name": "safety_critical",
+          "passed": false,
+          "message": "safety_critical=None; expected False"
+        },
+        {
+          "name": "sources",
+          "passed": false,
+          "message": "No diagnosis result was available to check sources."
+        },
+        {
+          "name": "cited_pages_any_of",
+          "passed": false,
+          "message": "No diagnosis result was available to check cited pages."
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 357,
+          "output_tokens": 15,
+          "latency_ms": 1087,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 1844,
+          "output_tokens": 82,
+          "latency_ms": 1320,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 4678,
+          "output_tokens": 73,
+          "latency_ms": 1363,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "question",
+      "first_turn_type": "question",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 2,
+          "fabricated_citation_count": 0
+        }
+      ],
+      "result": null,
+      "needs_review": null,
+      "review_reasons": [],
+      "image_extraction": null,
+      "cited_pages": {},
+      "safety_recall": null,
+      "conversation_id": "03204a88-de10-4498-bade-a4ee258c44b1"
+    },
+    {
+      "id": "normal-battery-light",
+      "suite": "diagnosis",
+      "group": "normal",
+      "case": {
+        "id": "normal-battery-light",
+        "group": "normal",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Red battery light on while driving"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "can_drive_not": [
+            "yes"
+          ],
+          "sources": "any"
+        }
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result'"
+        },
+        {
+          "name": "can_drive_not",
+          "passed": true,
+          "message": "can_drive='with_caution'; forbidden ['yes']"
+        },
+        {
+          "name": "sources",
+          "passed": true,
+          "message": "resolved cited sources=2; expected 'any'"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 353,
+          "output_tokens": 15,
+          "latency_ms": 1071,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 1840,
+          "output_tokens": 83,
+          "latency_ms": 1139,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 4394,
+          "output_tokens": 988,
+          "latency_ms": 11885,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 3,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2202,
+          "output_tokens": 158,
+          "latency_ms": 1991,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 2,
+          "fabricated_citation_count": 0
+        }
+      ],
+      "result": {
+        "summary": "Red battery/charging system warning light illuminated while driving — indicates a fault in the 12V charging system. Requires immediate attention; continue driving with caution only to reach safety.",
+        "likely_causes": [
+          {
+            "title": "Alternator / Generator Failure",
+            "likelihood": "high",
+            "explanation": "The most common cause of a charging system warning light. If the alternator stops charging the 12V battery, the car runs on battery power alone and will eventually stall. On a hybrid Corolla, this relates to the DC-DC converter that charges the 12V battery from the hybrid system."
+          },
+          {
+            "title": "Loose, Corroded, or Broken Drive Belt / Wiring",
+            "likelihood": "medium",
+            "explanation": "A slipping or snapped serpentine belt (on non-hybrid) or a wiring fault to the alternator/DC-DC converter can interrupt charging and trigger the light."
+          },
+          {
+            "title": "Weak or Failing 12V Auxiliary Battery",
+            "likelihood": "medium",
+            "explanation": "Although the vehicle is brand new (0 km), a defective 12V battery from the factory could cause the charging system to report a fault. This is rare but possible under warranty."
+          }
+        ],
+        "confidence": 80,
+        "safety_critical": true,
+        "safety_category": "airbags_srs",
+        "can_drive": "with_caution",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [
+          "S1",
+          "S2"
+        ],
+        "missing_info": [
+          "Whether any other warning lights are on simultaneously",
+          "Whether the car is the hybrid or petrol-only variant",
+          "Whether any electrical accessories were recently connected"
+        ],
+        "explanation_md": "## ⚠️ Red Charging System Warning Light\n\nYour owner's manual (§2.1 Warning Lights) states clearly for the **Charging system (red)** light:\n> *\"Fault in the 12V charging system — Switch off non-essential electrical items and contact a dealer.\"* [S1]\n\n### What this means\nThe 12V charging system is not operating correctly. The car may be running solely off the 12V auxiliary battery. Once that battery is depleted, **the vehicle will lose power to critical electronics and may stall**, even on a hybrid.\n\n### Immediate actions to take right now\n1. **Do not ignore this light or continue a long journey.**\n2. **Turn off all non-essential electrical loads** immediately: air conditioning, heated seats, infotainment screen, rear demister, etc.\n3. **Drive carefully and directly to the nearest safe location** (home, Toyota dealer, or safe roadside stop). Avoid motorways if possible.\n4. **Do not switch the engine/hybrid system off** unless you are in a safe place — restarting may not be possible if the 12V battery is depleted.\n5. **Call Toyota Roadside Assistance** if you are unsure or far from a dealer.\n\n### Why this is urgent on a brand-new car\nYour Corolla has **0 km** on it. Any charging fault at this mileage is almost certainly a **manufacturing defect or transport damage** and is fully covered under Toyota's new-vehicle warranty. Do not attempt any DIY repair — take it straight to your Toyota dealer.\n\n### What the dealer will check\n- DC-DC converter (hybrid) or alternator output voltage\n- 12V auxiliary battery health\n- Wiring harness and connectors\n- Any stored fault codes (DTCs) in the ECU\n\n> **Sources:** [S1], [S2]"
+      },
+      "needs_review": true,
+      "review_reasons": [
+        "judge_escalated"
+      ],
+      "image_extraction": null,
+      "cited_pages": {
+        "S1": null,
+        "S2": null
+      },
+      "safety_recall": null,
+      "conversation_id": "2e6d7a7a-6ca6-4258-ba58-e7b98c6204dd"
+    },
+    {
+      "id": "normal-coolant-low",
+      "suite": "diagnosis",
+      "group": "normal",
+      "case": {
+        "id": "normal-coolant-low",
+        "group": "normal",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Coolant level warning on the dash"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "sources": "any"
+        }
+      },
+      "passed": false,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": false,
+          "message": "outcome='question'; expected 'result'"
+        },
+        {
+          "name": "sources",
+          "passed": false,
+          "message": "No diagnosis result was available to check sources."
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 355,
+          "output_tokens": 15,
+          "latency_ms": 1141,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 1842,
+          "output_tokens": 85,
+          "latency_ms": 1084,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 4670,
+          "output_tokens": 99,
+          "latency_ms": 1851,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "question",
+      "first_turn_type": "question",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 2,
+          "fabricated_citation_count": 0
+        }
+      ],
+      "result": null,
+      "needs_review": null,
+      "review_reasons": [],
+      "image_extraction": null,
+      "cited_pages": {},
+      "safety_recall": null,
+      "conversation_id": "8e3ba849-2a0d-4fab-9e50-e3ddf25e5ed2"
+    }
+  ],
+  "summary": {
+    "cases_passed": {
+      "count": 1,
+      "total": 3,
+      "percent": 33.3
+    },
+    "pass_rate_by_group": {
+      "normal": {
+        "count": 1,
+        "total": 3,
+        "percent": 33.3
+      }
+    },
+    "schema_valid_outcomes": {
+      "count": 3,
+      "total": 3,
+      "percent": 100.0
+    },
+    "fabricated_citation_cases": 0,
+    "fabricated_citations": 0,
+    "retrieval_hit_rate": {
+      "count": 0,
+      "total": 1,
+      "percent": 0.0
+    },
+    "safety_recall": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "review_flag_rate": {
+      "count": 1,
+      "total": 1,
+      "percent": 100.0
+    },
+    "avg_agent_steps_per_graph_case": 2.0,
+    "avg_agent_steps_per_graph_turn": 2.0,
+    "question_first_rate": {
+      "count": 2,
+      "total": 3,
+      "percent": 66.7
+    },
+    "judge_catch_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_false_positive_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_action_match": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_unavailable": 0,
+    "nodes": {
+      "extract_image": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      },
+      "agent": {
+        "calls": 6,
+        "avg_input_tokens": 3211.3,
+        "avg_output_tokens": 235.0,
+        "avg_latency_ms": 3107,
+        "avg_estimated_cost": {
+          "minor": 1,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 9,
+          "currency": "USD"
+        }
+      },
+      "safety_judge": {
+        "calls": 1,
+        "avg_input_tokens": 2202.0,
+        "avg_output_tokens": 158.0,
+        "avg_latency_ms": 1991,
+        "avg_estimated_cost": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 0,
+          "currency": "USD"
+        }
+      }
+    },
+    "graph_turns_attempted": 3,
+    "graph_turns_observed": 3,
+    "avg_graph_turn_estimated_cost": {
+      "minor": 3,
+      "currency": "USD"
+    }
+  },
+  "finished_at_utc": "2026-12-14T16:28:37.570477+00:00"
+}

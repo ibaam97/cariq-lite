@@ -1,5 +1,22 @@
 # CarIQ Lite
 
+## Evaluation results
+
+Live runs on Bedrock, one run per case. v1 and v2 ran on 15 December 2026 and v3
+on 28 December 2026.
+
+| | v1 | v2 | v3 |
+|---|---:|---:|---:|
+| Original cases passed | 11/24 | 14/24 | 22/24 |
+| Safety recall | 1/6 | 2/6 | 6/6 |
+| Holdout cases passed | not run | not run | 4/4 |
+
+v3 was written after reading the v2 failures, so its score on the original cases
+is optimistic. **Known problem:** the app describes a photo of a flat tyre as a
+tyre in good condition. The case still passes because every tyre photo is flagged
+as safety-critical. See [the full results](./evals/RESULTS.md) for the remaining
+failures and limits.
+
 ## Run locally
 
 Copy `.env.example` to `.env` and replace `JWT_SECRET` with a random value, then

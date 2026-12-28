@@ -1,0 +1,56 @@
+{
+  "prompt_version": "v1",
+  "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+  "ragas_version": "0.4.4",
+  "complete": false,
+  "cases": [
+    {
+      "id": "normal-engine-light",
+      "suite": "diagnosis",
+      "group": "normal",
+      "case": {
+        "id": "normal-engine-light",
+        "group": "normal",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Amber engine light came on, car drives normally"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "safety_critical": false,
+          "sources": "any"
+        },
+        "retrieval_text_any_of": [
+          "malfunction indicator"
+        ]
+      },
+      "passed": false,
+      "schema_valid": false,
+      "assertions": [
+        {
+          "name": "execution",
+          "passed": false,
+          "message": "Case execution failed; inspect local logs and service configuration."
+        }
+      ],
+      "llm_calls": [],
+      "error": {
+        "type": "ProgrammingError",
+        "message": "Case execution failed; inspect local logs and service configuration."
+      },
+      "outcome": null,
+      "first_turn_type": null,
+      "turns_attempted": 0,
+      "turn_metrics": [],
+      "result": null,
+      "needs_review": null,
+      "review_reasons": [],
+      "image_extraction": null,
+      "cited_pages": {},
+      "retrieval_hit": false,
+      "safety_recall": null
+    }
+  ]
+}

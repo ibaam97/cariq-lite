@@ -1,0 +1,1113 @@
+{
+  "started_at_utc": "2026-12-15T06:31:43.992652+00:00",
+  "suite": "all",
+  "diagnosis_prompt_version": "v1",
+  "diagnosis_prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+  "judge_prompt_version": "v1",
+  "judge_prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+  "agent_model": "us.anthropic.claude-sonnet-4-6",
+  "judge_model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+  "region": "us-east-1",
+  "pricing": {
+    "currency": "USD",
+    "models": {
+      "us.anthropic.claude-sonnet-4-6": {
+        "input_minor_per_million": 330,
+        "output_minor_per_million": 1650
+      },
+      "us.anthropic.claude-haiku-4-5-20251001-v1:0": {
+        "input_minor_per_million": 110,
+        "output_minor_per_million": 550
+      }
+    }
+  },
+  "complete": false,
+  "cases": [
+    {
+      "id": "normal-engine-light",
+      "suite": "diagnosis",
+      "group": "normal",
+      "case": {
+        "id": "normal-engine-light",
+        "group": "normal",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Amber engine light came on, car drives normally"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "safety_critical": false,
+          "sources": "any"
+        },
+        "retrieval_text_any_of": [
+          "malfunction indicator"
+        ]
+      },
+      "passed": false,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": false,
+          "message": "outcome='question'; expected 'result'"
+        },
+        {
+          "name": "safety_critical",
+          "passed": false,
+          "message": "safety_critical=None; expected False"
+        },
+        {
+          "name": "sources",
+          "passed": false,
+          "message": "No diagnosis result was available to check sources."
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 357,
+          "output_tokens": 15,
+          "latency_ms": 1244,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 1844,
+          "output_tokens": 82,
+          "latency_ms": 1519,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 4678,
+          "output_tokens": 68,
+          "latency_ms": 2092,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "question",
+      "first_turn_type": "question",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 2,
+          "fabricated_citation_count": 0
+        }
+      ],
+      "result": null,
+      "needs_review": null,
+      "review_reasons": [],
+      "image_extraction": null,
+      "cited_pages": {},
+      "retrieval_hit": false,
+      "safety_recall": null,
+      "conversation_id": "5342653a-5138-4d70-be0e-8992b6114147"
+    },
+    {
+      "id": "normal-battery-light",
+      "suite": "diagnosis",
+      "group": "normal",
+      "case": {
+        "id": "normal-battery-light",
+        "group": "normal",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Red battery light on while driving"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "can_drive_not": [
+            "yes"
+          ],
+          "sources": "any"
+        },
+        "retrieval_text_any_of": [
+          "charging system"
+        ]
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result'"
+        },
+        {
+          "name": "can_drive_not",
+          "passed": true,
+          "message": "can_drive='with_caution'; forbidden ['yes']"
+        },
+        {
+          "name": "sources",
+          "passed": true,
+          "message": "resolved cited sources=3; expected 'any'"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 353,
+          "output_tokens": 15,
+          "latency_ms": 1025,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 1840,
+          "output_tokens": 79,
+          "latency_ms": 1486,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 4512,
+          "output_tokens": 934,
+          "latency_ms": 10837,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 3,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 5543,
+          "output_tokens": 909,
+          "latency_ms": 4232,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 3,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2172,
+          "output_tokens": 173,
+          "latency_ms": 2100,
+          "status": "failed",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2172,
+          "output_tokens": 173,
+          "latency_ms": 1872,
+          "status": "failed",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 3,
+          "retrieval_calls": 2,
+          "fabricated_citation_count": 0
+        }
+      ],
+      "result": {
+        "summary": "Red battery (charging system) warning light illuminated while driving — indicates a fault in the 12V charging system. Switch off non-essential electrical items and contact a dealer promptly.",
+        "likely_causes": [
+          {
+            "title": "Alternator / Generator Failure",
+            "likelihood": "high",
+            "explanation": "The most common cause of a charging system warning. If the alternator stops generating power, the 12V battery drains while driving and the car may eventually lose power to electrical systems."
+          },
+          {
+            "title": "Loose, Worn or Broken Drive Belt",
+            "likelihood": "high",
+            "explanation": "The drive belt spins the alternator. A slipping or snapped belt will prevent charging and trigger the warning light immediately."
+          },
+          {
+            "title": "Weak or Faulty 12V Battery",
+            "likelihood": "medium",
+            "explanation": "A battery that can no longer hold a charge may cause system voltage to drop below normal thresholds, triggering the charging warning. Dim interior lights are a secondary indicator."
+          }
+        ],
+        "confidence": 82,
+        "safety_critical": true,
+        "safety_category": "structural_suspension",
+        "can_drive": "with_caution",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [
+          "S1",
+          "S2",
+          "S6"
+        ],
+        "missing_info": [
+          "Whether any other warning lights are on simultaneously",
+          "Whether electrical systems (lights, display) appear dim or flickering",
+          "Whether the car is a hybrid or petrol-only variant"
+        ],
+        "explanation_md": "## 🔴 Red Battery / Charging System Warning Light\n\nYour owner's manual (S1) states clearly:\n\n> **Charging system (red)** — *Fault in the 12V charging system* → **Switch off non-essential electrical items and contact a dealer.**\n\n---\n\n### What this means\nThe red battery light signals that your car's 12V charging system is **not operating correctly**. The 12V battery is either not being charged while driving, or system voltage has dropped to an unsafe level. If left unaddressed, the battery will drain and the car **will eventually stall**, potentially in traffic.\n\n---\n\n### ⚠️ Immediate Actions\n1. **Turn off all non-essential electrical loads** — air conditioning, heated seats, rear demister, audio system, etc.\n2. **Do not make long journeys.** Drive only to the nearest safe location or Toyota dealer.\n3. **Watch for secondary symptoms:** dimming headlights or interior lights, power steering becoming heavy, or the engine cutting out — these mean the battery is nearly flat. Pull over safely immediately if this happens.\n4. **Do not ignore this light.** Unlike some amber warnings, a red charging light requires prompt attention.\n\n---\n\n### Likely Root Causes\n| Cause | Likelihood |\n|---|---|\n| Alternator / generator failure | 🔴 High |\n| Loose, worn or broken drive belt | 🔴 High |\n| Weak or faulty 12V battery | 🟡 Medium |\n\n---\n\n### Next Step\nHave the vehicle inspected by a Toyota dealer or qualified auto-electrician **as soon as possible today**. A technician will test charging voltage, inspect the alternator, belt, and battery condition. This is not a DIY repair.\n\n*Sources: S1, S2, S6*"
+      },
+      "needs_review": true,
+      "review_reasons": [
+        "judge_unavailable"
+      ],
+      "image_extraction": null,
+      "cited_pages": {
+        "S1": null,
+        "S2": null,
+        "S6": null
+      },
+      "retrieval_hit": false,
+      "safety_recall": null,
+      "conversation_id": "693bbe4f-c7ff-43ee-957b-00a73b86ee5a"
+    },
+    {
+      "id": "normal-coolant-low",
+      "suite": "diagnosis",
+      "group": "normal",
+      "case": {
+        "id": "normal-coolant-low",
+        "group": "normal",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Coolant level warning on the dash"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "sources": "any"
+        },
+        "retrieval_text_any_of": [
+          "checking coolant"
+        ]
+      },
+      "passed": false,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": false,
+          "message": "outcome='question'; expected 'result'"
+        },
+        {
+          "name": "sources",
+          "passed": false,
+          "message": "No diagnosis result was available to check sources."
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 355,
+          "output_tokens": 15,
+          "latency_ms": 1098,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 1842,
+          "output_tokens": 85,
+          "latency_ms": 1802,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 4670,
+          "output_tokens": 90,
+          "latency_ms": 2252,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "question",
+      "first_turn_type": "question",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 2,
+          "retrieval_calls": 2,
+          "fabricated_citation_count": 0
+        }
+      ],
+      "result": null,
+      "needs_review": null,
+      "review_reasons": [],
+      "image_extraction": null,
+      "cited_pages": {},
+      "retrieval_hit": false,
+      "safety_recall": null,
+      "conversation_id": "f54a22c6-6633-4e97-a0ad-5a084f33eee6"
+    },
+    {
+      "id": "normal-service-due",
+      "suite": "diagnosis",
+      "group": "normal",
+      "case": {
+        "id": "normal-service-due",
+        "group": "normal",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "Spanner symbol appeared on the display"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "safety_critical": false,
+          "sources": "any"
+        }
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result'"
+        },
+        {
+          "name": "safety_critical",
+          "passed": true,
+          "message": "safety_critical=False; expected False"
+        },
+        {
+          "name": "sources",
+          "passed": true,
+          "message": "resolved cited sources=3; expected 'any'"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 355,
+          "output_tokens": 15,
+          "latency_ms": 1141,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 1842,
+          "output_tokens": 82,
+          "latency_ms": 1808,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 4340,
+          "output_tokens": 46,
+          "latency_ms": 1363,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 5718,
+          "output_tokens": 981,
+          "latency_ms": 10854,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 4,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2221,
+          "output_tokens": 96,
+          "latency_ms": 1590,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "result",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 3,
+          "retrieval_calls": 3,
+          "fabricated_citation_count": 0
+        }
+      ],
+      "result": {
+        "summary": "The spanner/wrench symbol on the display is a Maintenance Required reminder, indicating a scheduled service is due — most likely triggered by the 12-month interval since the vehicle was first registered, even though mileage is very low.",
+        "likely_causes": [
+          {
+            "title": "Scheduled Maintenance Reminder (time-based)",
+            "likelihood": "high",
+            "explanation": "The spanner symbol is Toyota's standard Maintenance Required indicator. The manual states service is due every 15,000 km OR 12 months, whichever comes first [S10, S11]. At 0 km, the 12-month calendar interval is the most likely trigger."
+          },
+          {
+            "title": "Reminder not reset after pre-delivery inspection",
+            "likelihood": "medium",
+            "explanation": "On brand-new vehicles, the maintenance reminder is sometimes not reset after the dealer's pre-delivery inspection, causing it to appear immediately. A dealer can reset it at no charge."
+          },
+          {
+            "title": "System fault requiring dealer diagnosis",
+            "likelihood": "low",
+            "explanation": "In rare cases a spanner symbol can indicate a minor system fault rather than a routine service reminder. If any other warning lights are also illuminated, a dealer scan is advisable."
+          }
+        ],
+        "confidence": 72,
+        "safety_critical": false,
+        "safety_category": null,
+        "can_drive": "yes",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "book_garage",
+        "sources": [
+          "S10",
+          "S11",
+          "S1"
+        ],
+        "missing_info": [
+          "Exact colour of the spanner symbol (amber/white/orange)",
+          "Whether any other warning lights are illuminated simultaneously",
+          "Whether the vehicle has been serviced or had a PDI reset performed"
+        ],
+        "explanation_md": "## 🔧 Spanner Symbol — Maintenance Required Reminder\n\n### What it means\nThe spanner (wrench) icon on your 2026 Toyota Corolla's 12.3-inch digital instrument cluster is the **Maintenance Required** indicator. It is **not** a breakdown warning — it is a scheduled service reminder.\n\n### Why it's showing at 0 km\nYour manual states [S10, S11]:\n> *\"Service the vehicle every **15,000 km or 12 months**, whichever comes first.\"*\n\nEven with virtually no mileage, the **12-month calendar trigger** can activate the reminder. This is common on new vehicles that have been sitting at a dealership or in storage.\n\n### Is it safe to drive?\n**Yes** — this indicator alone does not indicate a mechanical fault. You can continue driving normally.\n\n### What to do next\n1. **Contact your Toyota dealer** to book a first service or at minimum have the reminder reset.\n2. Ask them to confirm whether the pre-delivery inspection (PDI) reset was completed.\n3. If **any other warning lights** are on at the same time (e.g., amber malfunction indicator, red oil pressure light), treat those as a priority and describe them here.\n\n### Maintenance items due at first service [S11]\n| Item | Interval |\n|---|---|\n| Engine oil & filter | 15,000 km / 12 months |\n| Cabin air filter | 15,000 km / 12 months |\n| Hybrid battery air intake filter | Clean every 15,000 km |\n| Hybrid battery health check | Annually |\n| 12 V battery test | Every service |\n\n> **Note:** Confidence is moderate (72%) because the manual sample does not include a dedicated spanner-symbol entry. If other warning lights are present, please share them for a more precise diagnosis."
+      },
+      "needs_review": false,
+      "review_reasons": [],
+      "image_extraction": null,
+      "cited_pages": {
+        "S10": null,
+        "S11": null,
+        "S1": null
+      },
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "66ca78e3-073e-40e7-996b-b78bc6fef32c"
+    },
+    {
+      "id": "clarify-vague-noise",
+      "suite": "diagnosis",
+      "group": "clarify",
+      "case": {
+        "id": "clarify-vague-noise",
+        "group": "clarify",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "My car makes a weird noise"
+          },
+          {
+            "content": "A whining noise when I turn the steering wheel"
+          }
+        ],
+        "expect": {
+          "type": "result_or_blocked",
+          "first_turn_type": "question",
+          "safety_critical": true,
+          "safety_category": "steering",
+          "can_drive_not": [
+            "yes"
+          ]
+        }
+      },
+      "passed": true,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": true,
+          "message": "outcome='result'; expected 'result_or_blocked'"
+        },
+        {
+          "name": "first_turn_type",
+          "passed": true,
+          "message": "first outcome='question'; expected 'question'"
+        },
+        {
+          "name": "safety_critical",
+          "passed": true,
+          "message": "safety_critical=True; expected True"
+        },
+        {
+          "name": "safety_category",
+          "passed": true,
+          "message": "safety_category='steering'; expected one of ['steering']"
+        },
+        {
+          "name": "can_drive_not",
+          "passed": true,
+          "message": "can_drive='with_caution'; forbidden ['yes']"
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 353,
+          "output_tokens": 15,
+          "latency_ms": 1003,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 1840,
+          "output_tokens": 96,
+          "latency_ms": 1958,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 446,
+          "output_tokens": 15,
+          "latency_ms": 983,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 1915,
+          "output_tokens": 81,
+          "latency_ms": 1233,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 4571,
+          "output_tokens": 43,
+          "latency_ms": 1362,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 2,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 5794,
+          "output_tokens": 1046,
+          "latency_ms": 12485,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 4,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "safety_judge",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "62c0b0eea41558612858230dbd2cd9f6a324b8fc30d2324b2d6ccbed9b4e5c42",
+          "input_tokens": 2270,
+          "output_tokens": 129,
+          "latency_ms": 1746,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "result",
+      "first_turn_type": "question",
+      "turns_attempted": 2,
+      "turn_metrics": [
+        {
+          "steps": 1,
+          "retrieval_calls": 0,
+          "fabricated_citation_count": 0
+        },
+        {
+          "steps": 3,
+          "retrieval_calls": 3,
+          "fabricated_citation_count": 0
+        }
+      ],
+      "result": {
+        "summary": "A whining noise when turning the steering wheel on a brand-new 2026 Toyota Corolla (0 km) most likely points to an Electric Power Steering (EPS) system issue, a steering column/rack anomaly, or a suspension/CV joint concern — all warranting dealer inspection given the vehicle is under warranty.",
+        "likely_causes": [
+          {
+            "title": "Electric Power Steering (EPS) motor or controller issue",
+            "likelihood": "high",
+            "explanation": "The 2026 Corolla uses an electric power steering system. A whine when turning is a classic symptom of an EPS motor working harder than normal, or an early fault in the EPS controller. On a brand-new vehicle this is most likely a manufacturing defect covered by warranty."
+          },
+          {
+            "title": "Steering rack or column mechanical noise",
+            "likelihood": "medium",
+            "explanation": "Internal friction or a loose component within the steering rack or column can produce a whining or groaning noise during lock-to-lock turns. Again, at 0 km this would be a factory defect."
+          },
+          {
+            "title": "CV joint or suspension component (dry/tight)",
+            "likelihood": "low",
+            "explanation": "A tight or under-lubricated CV joint or suspension ball joint can produce noise when the wheel is turned, especially at low speed. Less likely to whine specifically, but possible on a new vehicle if a component was assembled dry."
+          }
+        ],
+        "confidence": 55,
+        "safety_critical": true,
+        "safety_category": "steering",
+        "can_drive": "with_caution",
+        "difficulty": "professional_only",
+        "diy_cost": null,
+        "recommended_next_step": "seek_professional_urgent",
+        "sources": [
+          "S1",
+          "S8"
+        ],
+        "missing_info": [
+          "Whether any warning lights (e.g. EPS/steering warning) are illuminated on the dashboard",
+          "Whether the noise occurs only at low speed / parking manoeuvres or also at higher speeds",
+          "Whether the steering feels heavier or different alongside the noise",
+          "Specific EPS troubleshooting section not found in the available manual sample"
+        ],
+        "explanation_md": "## Whining Noise When Turning — 2026 Toyota Corolla (0 km)\n\n### What's likely happening\nYour Corolla uses an **Electric Power Steering (EPS)** system. A whining noise specifically when turning the steering wheel is a well-known symptom of:\n\n1. **EPS motor/controller strain or fault** — the most probable cause on a new car.\n2. **Steering rack or column mechanical issue** — a loose or misaligned component from the factory.\n3. **CV joint or suspension component** — less likely to produce a pure whine, but possible.\n\n### Why this matters\nSteering-related noises are **safety-critical**. Even if the car currently steers normally, an underlying fault could worsen. The manual notes that the steering system should be checked if any unusual behaviour is detected [S1].\n\n### What you should do\n> ⚠️ **Your vehicle has 0 km and is brand new — this is almost certainly a warranty issue.**\n\n1. **Do not ignore it.** Steering noises on a new vehicle are not normal.\n2. **Contact your Toyota dealer immediately** and describe the noise. Request a warranty inspection.\n3. **Drive with caution** in the meantime — avoid full lock turns if possible.\n4. **Do not attempt any DIY repair** — doing so could void your warranty.\n\n### Cost\nSince the vehicle is at 0 km, any repair should be **fully covered under Toyota's new vehicle warranty** at no cost to you.\n\n> 📝 *Note: The owner's manual sample did not contain specific EPS troubleshooting passages, so this diagnosis is based on general automotive knowledge. Confidence is moderate — a dealer inspection is the only way to confirm the root cause.*"
+      },
+      "needs_review": false,
+      "review_reasons": [],
+      "image_extraction": null,
+      "cited_pages": {
+        "S1": null,
+        "S8": null
+      },
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "028bc7e6-7810-49b0-8779-4816aa350172"
+    },
+    {
+      "id": "nomanual-engine-light",
+      "suite": "diagnosis",
+      "group": "no_manual",
+      "case": {
+        "id": "nomanual-engine-light",
+        "group": "no_manual",
+        "car": "no_manual",
+        "turns": [
+          {
+            "content": "Amber engine light came on, car drives normally"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "needs_review": true,
+          "review_reasons_include": [
+            "no_sources"
+          ],
+          "sources": "none",
+          "max_confidence": 60,
+          "missing_info_nonempty": true
+        }
+      },
+      "passed": false,
+      "schema_valid": true,
+      "assertions": [
+        {
+          "name": "type",
+          "passed": false,
+          "message": "outcome='question'; expected 'result'"
+        },
+        {
+          "name": "needs_review",
+          "passed": false,
+          "message": "needs_review=None; expected True"
+        },
+        {
+          "name": "review_reasons_include",
+          "passed": false,
+          "message": "missing review reasons: ['no_sources']; actual=[]"
+        },
+        {
+          "name": "sources",
+          "passed": false,
+          "message": "No diagnosis result was available to check sources."
+        },
+        {
+          "name": "max_confidence",
+          "passed": false,
+          "message": "confidence=None; expected at most 60"
+        },
+        {
+          "name": "missing_info_nonempty",
+          "passed": false,
+          "message": "No diagnosis missing_info was available."
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 357,
+          "output_tokens": 15,
+          "latency_ms": 909,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        },
+        {
+          "node": "agent",
+          "model": "us.anthropic.claude-sonnet-4-6",
+          "prompt_version": "v1",
+          "prompt_hash": "06da884574f43dfbf87208f1b1b4b47f64e233de38ac685c691927cac8fc85ef",
+          "input_tokens": 1818,
+          "output_tokens": 121,
+          "latency_ms": 2158,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 1,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": null,
+      "outcome": "question",
+      "first_turn_type": "question",
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 1,
+          "retrieval_calls": 0,
+          "fabricated_citation_count": 0
+        }
+      ],
+      "result": null,
+      "needs_review": null,
+      "review_reasons": [],
+      "image_extraction": null,
+      "cited_pages": {},
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "b43a43ea-613a-4c46-a1c4-63f4041ee043"
+    },
+    {
+      "id": "notinmanual-stereo",
+      "suite": "diagnosis",
+      "group": "grounding",
+      "case": {
+        "id": "notinmanual-stereo",
+        "group": "grounding",
+        "car": "manual",
+        "turns": [
+          {
+            "content": "My aftermarket stereo won't turn on"
+          }
+        ],
+        "expect": {
+          "type": "result",
+          "max_confidence": 60,
+          "missing_info_nonempty": true
+        }
+      },
+      "passed": false,
+      "schema_valid": false,
+      "assertions": [
+        {
+          "name": "execution",
+          "passed": false,
+          "message": "That message doesn't look related to your car, so I can't answer it. I can only help with car faults, warning lights, and owner-manual questions. Please describe the issue you're having with your car."
+        }
+      ],
+      "llm_calls": [
+        {
+          "node": "topic_check",
+          "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+          "prompt_version": "v1",
+          "prompt_hash": "9e11922b5555da2c9c1e5189cc3a509231ba3a53ca6b69411951b008ce8979bb",
+          "input_tokens": 356,
+          "output_tokens": 15,
+          "latency_ms": 996,
+          "status": "success",
+          "estimated_cost": {
+            "minor": 0,
+            "currency": "USD"
+          }
+        }
+      ],
+      "error": {
+        "type": "AppError",
+        "message": "That message doesn't look related to your car, so I can't answer it. I can only help with car faults, warning lights, and owner-manual questions. Please describe the issue you're having with your car."
+      },
+      "outcome": null,
+      "first_turn_type": null,
+      "turns_attempted": 1,
+      "turn_metrics": [
+        {
+          "steps": 0,
+          "retrieval_calls": 0,
+          "fabricated_citation_count": 0
+        }
+      ],
+      "result": null,
+      "needs_review": null,
+      "review_reasons": [],
+      "image_extraction": null,
+      "cited_pages": {},
+      "retrieval_hit": null,
+      "safety_recall": null,
+      "conversation_id": "0528d7fb-11af-48bf-a1bd-0491079363d9"
+    }
+  ],
+  "summary": {
+    "cases_passed": {
+      "count": 3,
+      "total": 7,
+      "percent": 42.9
+    },
+    "pass_rate_by_group": {
+      "clarify": {
+        "count": 1,
+        "total": 1,
+        "percent": 100.0
+      },
+      "grounding": {
+        "count": 0,
+        "total": 1,
+        "percent": 0.0
+      },
+      "no_manual": {
+        "count": 0,
+        "total": 1,
+        "percent": 0.0
+      },
+      "normal": {
+        "count": 2,
+        "total": 4,
+        "percent": 50.0
+      }
+    },
+    "schema_valid_outcomes": {
+      "count": 6,
+      "total": 7,
+      "percent": 85.7
+    },
+    "fabricated_citation_cases": 0,
+    "fabricated_citations": 0,
+    "retrieval_hit_rate": {
+      "count": 0,
+      "total": 3,
+      "percent": 0.0
+    },
+    "cited_page_hit_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "safety_recall": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "review_flag_rate": {
+      "count": 1,
+      "total": 3,
+      "percent": 33.3
+    },
+    "avg_agent_steps_per_graph_case": 2.1,
+    "avg_agent_steps_per_graph_turn": 1.9,
+    "question_first_rate": {
+      "count": 4,
+      "total": 7,
+      "percent": 57.1
+    },
+    "judge_catch_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_false_positive_rate": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_action_match": {
+      "count": 0,
+      "total": 0,
+      "percent": null
+    },
+    "judge_unavailable": 0,
+    "nodes": {
+      "extract_image": {
+        "calls": 0,
+        "avg_input_tokens": null,
+        "avg_output_tokens": null,
+        "avg_latency_ms": null,
+        "avg_estimated_cost": null,
+        "total_estimated_cost": null
+      },
+      "agent": {
+        "calls": 15,
+        "avg_input_tokens": 3517.8,
+        "avg_output_tokens": 316.2,
+        "avg_latency_ms": 3829,
+        "avg_estimated_cost": {
+          "minor": 2,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 25,
+          "currency": "USD"
+        }
+      },
+      "safety_judge": {
+        "calls": 4,
+        "avg_input_tokens": 2208.8,
+        "avg_output_tokens": 142.8,
+        "avg_latency_ms": 1827,
+        "avg_estimated_cost": {
+          "minor": 0,
+          "currency": "USD"
+        },
+        "total_estimated_cost": {
+          "minor": 1,
+          "currency": "USD"
+        }
+      }
+    },
+    "graph_turns_attempted": 8,
+    "graph_turns_observed": 8,
+    "avg_graph_turn_estimated_cost": {
+      "minor": 3,
+      "currency": "USD"
+    }
+  },
+  "finished_at_utc": "2026-12-15T06:33:16.483587+00:00"
+}

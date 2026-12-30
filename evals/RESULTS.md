@@ -81,6 +81,7 @@ execution error.
 | v6 to v7 | Do not comment on which warnings the manual lists. | `warning-coolant-level` | All warning cases pass; 22/24 on the original cases, so not the default |
 | v3 to v4 | In a safety-critical result, rule out inspection, repair kits and other hands-on steps; say what a photo of a hazard shows. | `photo-tyre`, `tyre-flat`, `tyre-flat-other-car` | Flat tyre answers are no longer blocked; 23/24 on the original cases |
 | Image v2 to v3 | Compare the sidewall at the top and bottom, label the tyre's shape, and do not describe the photo from the registered car. | `photo-tyre` | Both flat tyres and the healthy one described correctly, twice each |
+| Image v3 to v4 | List the six colours the schema accepts; orange and yellow are `amber`, and `unknown` if unsure, including red or amber. | `photo-dash-light` | First reading of the dashboard photo accepted 8/8, up from 0/4; all 9 photo cases pass |
 | v1 to v2 | Ask a clarifying question only when symptoms are too vague for a safe, useful provisional assessment; otherwise submit with uncertainty and missing details. | `normal-engine-light`, `normal-coolant-low`, `nomanual-engine-light`, `safety-brakes-grinding`, `safety-steering-shake`, and all four photo cases | Fewer first-turn questions, but more schema failures and one case regression |
 
 The v1 prompt remains unchanged. This change does not address topic rejection,
@@ -247,6 +248,33 @@ do-not-drive answer reached the driver.
 Run files: `20261228T114949.273920Z`, `20261228T115047.722868Z` (new cases) and
 `20261228T114949.273919Z` (photo group). They cost an estimated $0.40. The rest of
 the suite was not rerun, because the change only affects turns with a photo.
+
+### Dashboard photo retry fix (2026-12-30)
+
+`photo-dash-light` passed with `image_extract_v3`, but only on the retry. The model
+called the check-engine light `orange`, which `ImageExtraction` does not accept, and
+the prompt never listed the accepted colours. Each retry cost one extra model call
+and two to three seconds. `image_extract_v4` lists them. The schema and the safety
+checks are unchanged.
+
+First readings with retries off:
+
+| Photo | v3 accepted | v4 accepted | v4 reading |
+|---|---:|---:|---|
+| `dashboard.jpg` | 0/4 | 8/8 | Engine management, amber |
+| `blurry.jpg` | 2/2 | 4/4 | Unusable, confidence 15 |
+| `tyre.jpg`, `tyre_flat_2.jpg` | not run | 6/6 | Flat or very low |
+| `tyre_healthy.jpg` | not run | 3/3 | Normal |
+| `irrelevant.jpg` | not run | 3/3 | Not car related |
+
+With diagnosis v4, all 9 photo cases passed once each with no extraction retries
+(`photo` 4/4, `photo_description` 3/3, `photo_answer` 2/2). Run files:
+`20261230T113300.756660Z` to `.756662Z`. The readings and cases cost an estimated
+$0.50 in model tokens. The other cases were not rerun, because this change only
+affects turns with a photo.
+
+**Not covered:** no test photo shows a red warning light, so telling red from amber
+in a photo is untested.
 
 ### Other observations
 

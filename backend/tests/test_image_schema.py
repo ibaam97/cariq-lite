@@ -1,7 +1,11 @@
+import re
+from typing import get_args
+
 import pytest
 from pydantic import ValidationError
 
-from app.schemas.image import ImageExtraction
+from app.agent.image import IMAGE_EXTRACTION_PROMPT
+from app.schemas.image import ImageExtraction, LightColour
 
 
 def image_extraction(**overrides):
@@ -48,3 +52,10 @@ def test_extraction_rejects_more_than_twenty_lights():
         ImageExtraction.model_validate(
             image_extraction(warning_lights=[{"name": "ABS", "colour": "amber"}] * 21)
         )
+
+
+def test_photo_prompt_lists_every_colour_the_schema_accepts():
+    rule = IMAGE_EXTRACTION_PROMPT.template.split("Give `colour` as exactly one of:")[1]
+    allowed = rule.split(".")[0]
+
+    assert set(re.findall(r"`(\w+)`", allowed)) == set(get_args(LightColour))

@@ -28,7 +28,10 @@ function Lamp({ verdict }: { verdict: Diagnosis['can_drive'] }) {
 
 function ConfidenceDial({ confidence }: { confidence: number }) {
   const low = confidence < LOW_CONFIDENCE
-  const sweep = { '--needle': `${confidence * 1.8 - 90}deg` } as CSSProperties
+  const sweep = {
+    '--needle': `${confidence * 1.8 - 90}deg`,
+    '--filled': confidence,
+  } as CSSProperties
   return (
     <div className="dial">
       <svg
@@ -37,14 +40,15 @@ function ConfidenceDial({ confidence }: { confidence: number }) {
         aria-valuemin={0}
         aria-valuenow={confidence}
         role="progressbar"
+        style={sweep}
         viewBox="0 0 160 92"
       >
         <path className="dial-track" d="M16 80a64 64 0 0 1 128 0" pathLength={100} />
-        <path className="dial-low" d="M16 80a64 64 0 0 1 128 0" pathLength={100} />
+        <path className="dial-fill" d="M16 80a64 64 0 0 1 128 0" pathLength={100} />
         {TICKS.map((tick) => (
           <path className="dial-tick" d="M27 80h8" key={tick} transform={`rotate(${tick * 1.8} 80 80)`} />
         ))}
-        <g className="dial-needle" style={sweep}>
+        <g className="dial-needle">
           <path d="M80 80V30" />
         </g>
         <circle className="dial-hub" cx="80" cy="80" r="6" />
